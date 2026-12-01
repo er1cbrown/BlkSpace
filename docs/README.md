@@ -61,6 +61,9 @@ BlkSpace has **50+ docs**. Most people only need **one file** from each column:
 | Console yard (PS2/PS3/Xbox) | [`features/console-yard.md`](features/console-yard.md) — thin HTML + SMB/FTP/DLNA; maps stay on phone |
 | Console LAN (same-family only) | [`features/console-lan.md`](features/console-lan.md) — System Link / XLink / PSP ad-hoc; no Xbox↔PS2 game convert |
 | Linux on softmodded boxes | [`features/linux-on-console.md`](features/linux-on-console.md) — PS3 OtherOS, OG Xbox Cromwell, PS2 Slim frno7; 10 GameOS vs Linux moves |
+| Pi inside PS3 Slim | [`features/pi-inside-ps3-slim.md`](features/pi-inside-ps3-slim.md) — 2.5″ × 9.5 mm bay; Zero 2 W only; Pi 5 stays outside |
+| Sabertooth host | [`features/sabertooth-host.md`](features/sabertooth-host.md) — broken ASUS Sabertooth PC hosts BlkSpace headless |
+| Halo / Kai / Insignia research | [`features/already-exists-halo-kai-insignia.md`](features/already-exists-halo-kai-insignia.md) — OpenCE/Chupathingy, PS3 GameOS port, XBSlink, closed Insignia |
 
 ### Yard release to students
 | Doc | Why |

@@ -81,7 +81,12 @@ export function renderLanTxt(
     ...YARD_MOVES.map(
       (row) => `${row.n}. ${row.name} | gameos: ${row.gameos} | linux: ${row.linux}`,
     ),
-    "Cannot:",
+    `House: ${HOUSE_LINUX.pcs} Linux PCs + ${HOUSE_LINUX.consoles} Linux consoles`,
+    ...HOUSE_LINUX.seats.map((s) => `${s.who} ${s.role}`),
+    ...HOUSE_LINUX.together,
+    "Already exists (outside this repo):",
+    ...ALREADY_EXISTS.map((row) => `${row.ask} ${row.href}`),
+    "Cannot (we still do not vendor):",
     ...LAN_CANNOT.map((row) => `- ${row.ask}`),
     "",
   ].join("\n");
@@ -111,6 +116,20 @@ export function renderLanJson(
         ping: row.ping,
       })),
       cannot: LAN_CANNOT.map((row) => ({ ask: row.ask, why: row.why })),
+      house: {
+        pcs: HOUSE_LINUX.pcs,
+        consoles: HOUSE_LINUX.consoles,
+        os: HOUSE_LINUX.os,
+        host: HOUSE_LINUX.host,
+        seats: HOUSE_LINUX.seats,
+        together: HOUSE_LINUX.together,
+      },
+      already: ALREADY_EXISTS.map((row) => ({
+        ask: row.ask,
+        what: row.what,
+        href: row.href,
+        blkspace: row.blkspace,
+      })),
       moves: YARD_MOVES.map((row) => ({
         n: row.n,
         name: row.name,
@@ -190,6 +209,16 @@ export const LAN_STACKS: {
     name: "ps2dev",
     href: "https://github.com/ps2dev/ps2sdk",
     run: "OSS PS2 homebrew SDK. Same: new games, not Xbox discs.",
+  },
+  {
+    name: "OpenCE / Chupathingy",
+    href: "https://github.com/ChupathingyCE/chupathingyce",
+    run: "Halo CE decomp port. YOUR maps. Linux/Pi/PC. Not an Xbox ISO→PS2 translator.",
+  },
+  {
+    name: "halo-ce-ps3",
+    href: "https://github.com/Mayo1970/halo-ce-ps3",
+    run: "Chupathingy on PS3 GameOS (PSL1GHT PKG). Not OtherOS Linux. YOUR Xbox maps.",
   },
 ];
 
@@ -329,17 +358,116 @@ export const YARD_MOVES: {
 export const LAN_CANNOT: { ask: string; why: string }[] = [
   {
     ask: "Play Halo on a PS2 or on PS3 Linux",
-    why: "Halo netcode and renderer are OG Xbox (and later Xbox). PS2 has no Halo SKU. PS3 OtherOS is Cell Linux, not GameOS, and does not load Xbox or PS2 retail. Same-family only: Xbox Halo System Link, or xemu on the Pi with an Xbox.",
+    why: "No retail Halo SKU on PS2. PS3 OtherOS is Cell Linux, not GameOS. What exists: OpenCE/Chupathingy on Pi Linux with YOUR maps; Mayo1970 halo-ce-ps3 is GameOS PKG not OtherOS; Generalkidd Nov 2026 PS2 video is an OpenCE proof of concept, not a public engine we vendor.",
   },
   {
     ask: "Translate Xbox ↔ PS2",
-    why: "Separate CPUs, ISOs, and netcodes. GitHub Xbox-2-PlayStation trees that claim full-speed Halo on a slim PS2 are fake. Official sixth-gen cross is Call of Duty 2: Big Red One only. PS4→PS5 is Sony dual-build, not a converter.",
+    why: "OpenCE recompiles the CE decomp for a new CPU. That is a native port, not an Xbox ISO→Emotion Engine translator. Separate netcodes. Official sixth-gen cross remains CoD 2 Big Red One. PS4→PS5 is Sony dual-build.",
   },
   {
     ask: "Replace Kai / Insignia / System Link",
-    why: "Those are the match. BlkSpace is the lobby + file directory. Run Team XLink, XBSlink, or Insignia on the Pi yourself. We do not clone Live, tunnel Ethernet in-process, or host the game.",
+    why: "OSS stand-in for Kai is XBSlink (pcap, 2016), not a new BlkSpace tunnel. Insignia Live server is closed-source; GitHub only has helpers (insigniaDNS, setup-assistant). We point at them. We do not clone Xbox Live.",
   },
 ];
+
+/** What already exists outside this repo. We host the directory, not the game files or Live. */
+export const ALREADY_EXISTS: {
+  ask: string;
+  what: string;
+  href: string;
+  blkspace: string;
+}[] = [
+  {
+    ask: "Halo on Linux",
+    what: "Chupathingy / OpenCE: native CE on Windows/Mac/Linux/Android. GPL/AGPL engine. Bring your own maps from a copy you own.",
+    href: "https://chupathingy.org",
+    blkspace: "Run it on the Pi as box=linux. Do not commit maps.",
+  },
+  {
+    ask: "Halo on PS3",
+    what: "Mayo1970/halo-ce-ps3: PSL1GHT GameOS PKG from Chupathingy. Crossplay with PC Chupathingy. Maps from YOUR Xbox disc.",
+    href: "https://github.com/Mayo1970/halo-ce-ps3",
+    blkspace: "Install their PKG on CFW you have. OtherOS Linux is a different OS and does not run this PKG.",
+  },
+  {
+    ask: "Halo on PS2 Slim",
+    what: "Generalkidd Nov 2026 video: OpenCE proof of concept, slow, not a public release of maps. Xbox is ~2.5× CPU and 2× RAM vs PS2.",
+    href: "https://www.youtube.com/watch?v=kdh-HD35_oE",
+    blkspace: "Watch. We do not vendor that port or Halo data.",
+  },
+  {
+    ask: "Xbox ↔ PS2",
+    what: "Does not exist as a disc/netcode translator. OpenCE is a new native binary per CPU. CoD 2 Big Red One is the old official cross.",
+    href: "https://github.com/OpenCommunityEdition/OpenCE",
+    blkspace: "Same-family LAN only.",
+  },
+  {
+    ask: "Kai clone",
+    what: "XBSlink (OSS C# pcap, last ~2016). Kai itself is closed; Linux/Pi packages from Team XLink.",
+    href: "https://github.com/seuffert/XBSlink",
+    blkspace: "Install on the Pi. via=xlink. We do not reimplement pcap.",
+  },
+  {
+    ask: "Insignia / Live clone",
+    what: "insignia.live is the revival (~216 titles). Server closed-source. OSS: insigniaDNS, setup-assistant-release. hawk is an OSS communicator dongle, not Live.",
+    href: "https://github.com/insignia-live",
+    blkspace: "Register there. Xbox GameOS only.",
+  },
+];
+
+/** House: broken ASUS Sabertooth PC hosts BlkSpace; others are clients. */
+export const HOUSE_LINUX = {
+  pcs: 6,
+  consoles: 3,
+  os: "linux",
+  host: {
+    who: "sabertooth",
+    box: "linux",
+    role: "Broken ASUS Sabertooth PC: headless Linux hosts BlkSpace (:24442), yard-share, lobby, optional Kai",
+    bind: "0.0.0.0:24442",
+    board: "ASUS Sabertooth (990FX AM3+ or Z77 LGA1155). Realtek RTL8111 gigabit. No iGPU on 990FX.",
+  },
+  seats: [
+    { who: "sabertooth", box: "linux", role: "HOST: broken Sabertooth + BlkSpace :24442 + yard-share + Kai" },
+    { who: "pc1", box: "linux", role: "client: Chupathingy" },
+    { who: "pc2", box: "linux", role: "client: Chupathingy" },
+    { who: "pc3", box: "linux", role: "client: Chupathingy" },
+    { who: "pc4", box: "linux", role: "client: Chupathingy / xemu" },
+    { who: "pc5", box: "linux", role: "client: Chupathingy / PCSX2" },
+    { who: "pc6", box: "linux", role: "client/spare: Pi (not the host)" },
+    { who: "ps3linux", box: "linux", role: "client: OtherOS ping/SSH to Sabertooth" },
+    { who: "xboxlinux", box: "linux", role: "client: Cromwell ping/SSH to Sabertooth" },
+    { who: "ps2linux", box: "linux", role: "client: frno7 ping to Sabertooth (USB Ethernet)" },
+  ] as { who: string; box: string; role: string }[],
+  together: [
+    "Host is the Sabertooth: bun run console:host -- --dev → http://SABERTOOTH:24442/",
+    "Clients GET /console.html?who=NAME&game=homebrew&box=linux&via=lan on the Sabertooth",
+    "FTP/SMB/SSH to the Sabertooth yard-share",
+    "Chupathingy on pc1–pc5: YOUR Halo maps",
+    "3 console Linux: lobby clients only. Reboot GameOS/BIOS for retail LAN",
+    "Pi (pc6) is spare, not required inside the PS3 Slim",
+  ],
+};
+
+export function renderPiHostSheet(urls: readonly string[]): string {
+  const primary = urls[0] || "http://PI:24442";
+  return [
+    "BlkSpace Sabertooth host",
+    `bind ${HOUSE_LINUX.host.bind}`,
+    HOUSE_LINUX.host.role,
+    "",
+    ...urls.flatMap((url) => [
+      `${url}/console.html`,
+      `${url}/console.html?plain=1`,
+      `${url}/lan.json`,
+      `${url}/yard-share/`,
+    ]),
+    "",
+    `Clients: ${primary}/console.html?who=weix&game=homebrew&box=linux&via=lan`,
+    ...HOUSE_LINUX.together,
+    "",
+  ].join("\n");
+}
 export const LOBBY_TTL_MS = 45 * 60 * 1000;
 
 export function lobbySeatKey(seat: { who: string; box: string }): string {
@@ -494,6 +622,22 @@ ${LAN_STACKS.map(
     </tr>`,
 ).join("\n")}
   </table>
+  <h2>House: Sabertooth hosts BlkSpace</h2>
+  <p>The broken ASUS Sabertooth PC runs BlkSpace (<code>:24442</code>) headless. Other Linux PCs, the Pi (spare), and three Linux consoles are clients. Halo CE together is Chupathingy on the working PCs.</p>
+  <table>
+    <tr><td><b>who</b></td><td><b>role</b></td></tr>
+${HOUSE_LINUX.seats
+  .map(
+    (s) =>
+      `    <tr><td>${escapeHtml(s.who)}</td><td>${escapeHtml(s.role)}</td></tr>`,
+  )
+  .join("\n")}
+  </table>
+  <ul>
+${HOUSE_LINUX.together
+  .map((line) => `    <li>${escapeHtml(line)}</li>`)
+  .join("\n")}
+  </ul>
   <h2>10 moves: GameOS vs Linux</h2>
   <p>Softmod talks to the Pi either way. Linux vs GameOS is which OS is running that hour.</p>
   <table>
@@ -517,6 +661,18 @@ ${LINUX_ON_BOX.map(
       <td><a href="${escapeHtml(row.href)}">${escapeHtml(row.name)}</a></td>
       <td>${escapeHtml(row.cpu)}; ${escapeHtml(row.ram)}</td>
       <td>${escapeHtml(row.net)} ${escapeHtml(row.ping)}</td>
+    </tr>`,
+).join("\n")}
+  </table>
+  <h2>Already exists (research 2026-12)</h2>
+  <p>Halo CE decomp ports, XBSlink, and Insignia already exist. BlkSpace hosts this directory. Bring your own maps. No ISO translator.</p>
+  <table>
+    <tr><td><b>ask</b></td><td><b>what already exists</b></td><td><b>this house</b></td></tr>
+${ALREADY_EXISTS.map(
+  (row) => `    <tr>
+      <td><a href="${escapeHtml(row.href)}">${escapeHtml(row.ask)}</a></td>
+      <td>${escapeHtml(row.what)}</td>
+      <td>${escapeHtml(row.blkspace)}</td>
     </tr>`,
 ).join("\n")}
   </table>
@@ -629,6 +785,7 @@ export function yardShareFiles(
         "OG Xbox: FTP or shared folder.",
         "Do not expect /maps, Nostr, or Iroh on the consoles.",
         "Linux vs GameOS: see linux-vs-gameos.txt and /console.html",
+        "House 6 PC + 3 console Linux: see house-linux.txt",
         "",
       ].join("\n"),
     },
@@ -642,6 +799,17 @@ export function yardShareFiles(
             `${row.n}. ${row.name}\n  GameOS: ${row.gameos}\n  Linux:  ${row.linux}\n`,
         ),
         "Cannot: Halo on PS2/PS3 Linux; Xbox↔PS2 translate; replace Kai/Insignia.",
+        "",
+      ].join("\n"),
+    },
+    {
+      path: "house-linux.txt",
+      body: [
+        `BlkSpace house: ${HOUSE_LINUX.pcs} Linux PCs + ${HOUSE_LINUX.consoles} Linux consoles`,
+        "",
+        ...HOUSE_LINUX.seats.map((s) => `${s.who}\t${s.role}`),
+        "",
+        ...HOUSE_LINUX.together,
         "",
       ].join("\n"),
     },

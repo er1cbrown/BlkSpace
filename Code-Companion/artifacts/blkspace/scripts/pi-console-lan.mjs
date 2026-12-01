@@ -2,7 +2,7 @@
 /** Print how this Pi hosts the existing LAN stacks. Does not install Kai. */
 
 const lines = [
-  "BlkSpace console LAN (Pi)",
+  "BlkSpace console LAN — Sabertooth PC HOSTS BlkSpace (Pi is spare)",
   "",
   "1. Same Ethernet switch as the consoles.",
   "2. bun run dev   (or bun run start after build)  →  :24442",
@@ -36,10 +36,13 @@ const lines = [
   "10 moves: lobby, FTP, ping, System Link, Kai, Insignia, OPL, homebrew, Linux night, Pi emu",
   "  GameOS vs Linux table: /console.html  yard-share/linux-vs-gameos.txt",
   "",
-  "Cannot (will not ship):",
-  "  Halo on PS2 / PS3 Linux",
-  "  Xbox ↔ PS2 translator",
-  "  Replace Kai / Insignia / System Link",
+  "Already exists (we list, we do not vendor maps/Live):",
+  "  Chupathingy/OpenCE  Halo CE on Pi Linux   https://chupathingy.org",
+  "  halo-ce-ps3         GameOS PKG, not OtherOS  https://github.com/Mayo1970/halo-ce-ps3",
+  "  XBSlink             OSS Kai-like pcap        https://github.com/seuffert/XBSlink",
+  "  Insignia            closed Live revival      https://insignia.live",
+  "",
+  "Cannot vendor: Halo maps; Xbox ISO→PS2; a new Live server.",
 ];
 
 console.log(lines.join("\n"));

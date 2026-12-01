@@ -1,0 +1,19 @@
+BlkSpace house: 6 Linux PCs + 3 Linux consoles
+
+sabertooth	HOST: broken Sabertooth + BlkSpace :24442 + yard-share + Kai
+pc1	client: Chupathingy
+pc2	client: Chupathingy
+pc3	client: Chupathingy
+pc4	client: Chupathingy / xemu
+pc5	client: Chupathingy / PCSX2
+pc6	client/spare: Pi (not the host)
+ps3linux	client: OtherOS ping/SSH to Sabertooth
+xboxlinux	client: Cromwell ping/SSH to Sabertooth
+ps2linux	client: frno7 ping to Sabertooth (USB Ethernet)
+
+Host is the Sabertooth: bun run console:host -- --dev → http://SABERTOOTH:24442/
+Clients GET /console.html?who=NAME&game=homebrew&box=linux&via=lan on the Sabertooth
+FTP/SMB/SSH to the Sabertooth yard-share
+Chupathingy on pc1–pc5: YOUR Halo maps
+3 console Linux: lobby clients only. Reboot GameOS/BIOS for retail LAN
+Pi (pc6) is spare, not required inside the PS3 Slim

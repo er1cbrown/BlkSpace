@@ -37,7 +37,9 @@ Pi / Linux / PCSX2 / xemu / PPSSPP can join **only** when they emulate **that sa
 
 ## What this yard does not build
 
-These three asks stay on `/console.html` and `/lan.json` as **cannot**, not as features:
+Research (2026-12): [already-exists-halo-kai-insignia.md](already-exists-halo-kai-insignia.md). OpenCE/Chupathingy, halo-ce-ps3 (GameOS), XBSlink, and Insignia **already exist**. This yard lists them. It does not vendor maps or clone Live.
+
+These three asks stay on `/console.html` as **cannot vendor**, with an **Already exists** table:
 
 | Ask | Why it is not code |
 |---|---|
@@ -59,8 +61,10 @@ XBSX2 / PCSX2 on a **modern** Xbox or PC is “PS2 on a stronger x86 box,” not
 
 ```bash
 cd Code-Companion/artifacts/blkspace
-bun run console:lan    # prints this sheet
-bun run dev            # :24442 directory + lobby
+bun run console:host           # write yard-share + print Pi URLs
+bun run console:host -- --dev  # then Vite :24442 on 0.0.0.0
+bun run console:lan            # stacks sheet
+bun run dev                    # same bind without rewriting share
 ```
 
 | URL | Who |

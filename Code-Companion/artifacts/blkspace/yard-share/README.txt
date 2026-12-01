@@ -7,3 +7,4 @@ PS2 Slim: SMB/UDPFS or FTP (OPL).
 OG Xbox: FTP or shared folder.
 Do not expect /maps, Nostr, or Iroh on the consoles.
 Linux vs GameOS: see linux-vs-gameos.txt and /console.html
+House 6 PC + 3 console Linux: see house-linux.txt

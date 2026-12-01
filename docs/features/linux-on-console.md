@@ -56,6 +56,23 @@ For BlkSpace on a slim, **ps2dev ELF** (`ps2-yard-ping`) is still the lighter lo
 
 The yard lists these on `/console.html` as **not Linux | Linux on the box**. Short copy: `docs/features/console-lan.md` §10 moves.
 
+## Pi inside a PS3 Slim?
+
+Mechanical note: [pi-inside-ps3-slim.md](pi-inside-ps3-slim.md). The user HDD bay is a **2.5″ × 9.5 mm** hole. **Zero 2 W** (65×30 mm) is the only official Pi that can close in that bay; **512 MB**, no Ethernet jack, heat. **Pi 5 does not fit the height.** Host BlkSpace on a Pi 5 **next to** the Slim.
+
+## House: Pi hosts BlkSpace
+
+The **broken ASUS Sabertooth PC** is the host: `bun run console:host -- --dev` → `:24442`, lobby, `yard-share`, optional Kai. Other Linux PCs, the Pi (spare), and three Linux consoles are **clients**. Details: [sabertooth-host.md](sabertooth-host.md).
+
+Same Ethernet. Clients check in `box=linux` on the Pi.
+
+| Seats | Together |
+|---|---|
+| pc1–pc5 + pc6 (Pi host) | Chupathingy with maps you own. Optional xemu/PCSX2 still same-family |
+| ps3linux, xboxlinux, ps2linux | Lobby ping + SSH. Not Chupathingy. Not retail System Link until GameOS/BIOS |
+
+`yard-share/house-linux.txt` and `/lan.json` `house`.
+
 ## House ping
 
 ```bash

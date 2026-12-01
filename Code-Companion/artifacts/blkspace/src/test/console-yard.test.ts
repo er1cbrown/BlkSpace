@@ -5,6 +5,7 @@ import {
   musicSharePaths,
   parseLobbySeat,
   yardPingPath,
+  renderPiHostSheet,
   postsFromRows,
   renderConsoleHtml,
   renderLanJson,
@@ -33,6 +34,7 @@ describe("console yard", () => {
     expect(files.some((file) => file.path === "posts/p1.txt")).toBe(true);
     expect(files.some((file) => file.path === "lan.txt")).toBe(true);
     expect(files.some((file) => file.path === "linux-vs-gameos.txt")).toBe(true);
+    expect(files.some((file) => file.path === "house-linux.txt")).toBe(true);
     expect(renderPostTxt(SAMPLE_CONSOLE_POSTS[0]!)).toContain("laptop");
   });
 
@@ -119,6 +121,12 @@ describe("console yard", () => {
     expect(json.cannot.some((row: { ask: string }) => /Halo/i.test(row.ask))).toBe(
       true,
     );
+    expect(json.already.some((row: { ask: string }) => /Chupathingy|Halo on Linux/i.test(row.ask))).toBe(
+      true,
+    );
+    expect(html).toContain("Already exists");
+    expect(html).toContain("Chupathingy");
+    expect(html).toContain("halo-ce-ps3");
     expect(html).toContain("Linux on a softmodded box");
     expect(html).toContain("OtherOS");
     expect(html).toContain("Cromwell");
@@ -134,11 +142,18 @@ describe("console yard", () => {
     const ps3linux = json.linux.find((row: { box: string }) => row.box === "ps3");
     expect(ps3linux.ram).toMatch(/256 MB/);
     expect(json.moves).toHaveLength(10);
+    expect(json.house.pcs).toBe(6);
+    expect(json.house.consoles).toBe(3);
+    expect(json.house.host.who).toBe("sabertooth");
+    expect(json.house.seats).toHaveLength(10);
+    expect(html).toContain("Sabertooth hosts BlkSpace");
     expect(html).toContain("10 moves: GameOS vs Linux");
     expect(html).toContain("Insignia");
     expect(html).toContain("What this yard does not build");
     expect(html).toContain("Translate Xbox");
-    expect(renderLanTxt(["http://192.168.1.20:24442"])).toContain("Cannot:");
+    expect(renderLanTxt(["http://192.168.1.20:24442"])).toContain(
+      "Cannot (we still do not vendor):",
+    );
     expect(renderConsoleHtml(SAMPLE_CONSOLE_POSTS, [], [], [], true)).not.toContain(
       "<style",
     );
@@ -152,5 +167,13 @@ describe("console yard", () => {
       "/console.html?who=weix&game=homebrew&box=ps2&via=lan",
     );
     expect(yardPingPath("nope!", "x")).toBe("");
+  });
+
+  it("prints the Pi as the BlkSpace host", () => {
+    const sheet = renderPiHostSheet(["http://192.168.1.20:24442"]);
+    expect(sheet).toContain("BlkSpace Sabertooth host");
+    expect(sheet).toContain("0.0.0.0:24442");
+    expect(sheet).toContain("http://192.168.1.20:24442/console.html");
+    expect(sheet).toContain("box=linux");
   });
 });

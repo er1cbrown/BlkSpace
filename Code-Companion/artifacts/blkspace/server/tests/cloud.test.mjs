@@ -994,6 +994,7 @@ describe("standalone cloud server", () => {
     expect(body.cannot.some((row) => /Halo/i.test(row.ask))).toBe(true);
     expect(body.linux.some((row) => /OtherOS/i.test(row.name))).toBe(true);
     expect(body.moves).toHaveLength(10);
+    expect(body.already.some((row) => /Halo on Linux/i.test(row.ask))).toBe(true);
     const plain = await (await fetch(base + "/console.html?plain=1")).text();
     expect(plain).not.toContain("<style");
   });
