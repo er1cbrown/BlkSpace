@@ -45,6 +45,7 @@ import { fetchReceiverFix, readDevicePoint } from "@/lib/deck-gps";
 import {
   addReport,
   loadReports,
+  mergeReports,
   pruneReports,
   reportHint,
   reportLabel,
@@ -164,6 +165,26 @@ export function DeckMapApp() {
   }, [reports]);
 
   useEffect(() => {
+    let stop = false;
+    const pull = async () => {
+      try {
+        const res = await fetch("/api/maps/reports");
+        const body = (await res.json()) as { reports?: TravelReport[] };
+        if (stop || !res.ok || !Array.isArray(body.reports)) return;
+        setReports((current) => mergeReports(current, body.reports || []));
+      } catch {
+        /* house API optional */
+      }
+    };
+    void pull();
+    const timer = setInterval(() => void pull(), 20_000);
+    return () => {
+      stop = true;
+      clearInterval(timer);
+    };
+  }, []);
+
+  useEffect(() => {
     if (!following) return;
     let stop = false;
     const pull = async () => {
@@ -266,9 +287,27 @@ export function DeckMapApp() {
 
   const onMapPick = (point: LonLat) => {
     if (dropType) {
-      setReports((current) => addReport(current, dropType, point));
+      const type = dropType;
+      setReports((current) => addReport(current, type, point));
       setDropType(null);
-      setStatus(`${reportLabel(dropType)} marked. It fades after 45 minutes.`);
+      setStatus(`${reportLabel(type)} marked on this house. It fades after 45 minutes.`);
+      void fetch("/api/maps/reports", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          type,
+          lat: point.lat,
+          lon: point.lon,
+        }),
+      })
+        .then(async (res) => {
+          if (!res.ok) return;
+          const body = (await res.json()) as { reports?: TravelReport[] };
+          if (Array.isArray(body.reports)) {
+            setReports((current) => mergeReports(current, body.reports || []));
+          }
+        })
+        .catch(() => {});
       return;
     }
     const hit = nearestPoi(pois, point, 40);

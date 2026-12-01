@@ -4,9 +4,9 @@ import sampleRoads from "../../data/deck-sample/roads.json";
 import { edgesFromGeoJSON, routeDrivingWire } from "@/lib/deck-roads";
 import { metersBetween } from "@/lib/deck-search";
 
-export const DEFAULT_OSRM_BASE = "http://127.0.0.1:18731";
+export const DEFAULT_OSRM_BASE = "/api/maps/osrm";
 export const PUBLIC_OSRM_BASE = "https://router.project-osrm.org";
-export const DEFAULT_GEOCODER_BASE = "http://127.0.0.1:8088";
+export const DEFAULT_GEOCODER_BASE = "/api/maps";
 export const DEFAULT_RECEIVER_URL = "http://127.0.0.1:2948/fix";
 export const MAP_DRAFT_KEY = "blkspace.deck-map";
 const MAX_LAT = 85.05112878;
@@ -68,8 +68,8 @@ export function loadMapDraft(storage: {
     if (!raw) return empty;
     const parsed = JSON.parse(raw) as Partial<MapDraft>;
     return {
-      osrmBase: asText(parsed.osrmBase) || empty.osrmBase,
-      geocoderBase: asText(parsed.geocoderBase) || empty.geocoderBase,
+      osrmBase: houseMapBase(asText(parsed.osrmBase), empty.osrmBase),
+      geocoderBase: houseMapBase(asText(parsed.geocoderBase), empty.geocoderBase),
       receiverBase: asText(parsed.receiverBase) || empty.receiverBase,
       tileTemplate: asText(parsed.tileTemplate),
       fromLat: asText(parsed.fromLat),
@@ -119,11 +119,34 @@ export function formatCoord(value: number): string {
   return value.toFixed(6);
 }
 
+function houseOrigin(): string {
+  if (typeof window !== "undefined" && window.location?.origin) {
+    return window.location.origin;
+  }
+  return "http://127.0.0.1:24442";
+}
+
+function houseMapBase(raw: string, fallback: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return fallback;
+  if (
+    trimmed.includes("127.0.0.1:18731") ||
+    trimmed.includes("127.0.0.1:8088")
+  ) {
+    return fallback;
+  }
+  return trimmed;
+}
+
 export function normalizeOsrmBase(raw: string): string | null {
   const trimmed = raw.trim();
-  if (!/^https?:\/\//i.test(trimmed)) return null;
+  if (!trimmed) return null;
+  const absolute = trimmed.startsWith("/")
+    ? `${houseOrigin()}${trimmed}`
+    : trimmed;
+  if (!/^https?:\/\//i.test(absolute)) return null;
   try {
-    const url = new URL(trimmed);
+    const url = new URL(absolute);
     if (url.username || url.password) return null;
     const path = url.pathname.replace(/\/+$/, "");
     return `${url.origin}${path === "/" ? "" : path}`;

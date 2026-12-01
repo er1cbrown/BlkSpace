@@ -174,6 +174,7 @@ describe("console yard", () => {
     expect(sheet).toContain("BlkSpace Sabertooth host");
     expect(sheet).toContain("BLKSPACE_LAN=1");
     expect(sheet).toContain("http://192.168.1.20:24442/console.html");
+    expect(sheet).toContain("/maps");
     expect(sheet).toContain("box=linux");
   });
 });

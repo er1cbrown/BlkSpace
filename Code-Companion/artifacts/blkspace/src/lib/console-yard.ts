@@ -441,6 +441,7 @@ export const HOUSE_LINUX = {
   ] as { who: string; box: string; role: string }[],
   together: [
     "Host is the Sabertooth: bun run console:host -- --dev → http://SABERTOOTH:24442/",
+    "Phones open /maps on that URL. Routes and cop pins share this box.",
     "Clients GET /console.html?who=NAME&game=homebrew&box=linux&via=lan on the Sabertooth",
     "FTP/SMB/SSH to the Sabertooth yard-share",
     "Chupathingy on pc1–pc5: YOUR Halo maps",

@@ -2300,6 +2300,25 @@ describe("yard video upload", () => {
   });
 });
 
+describe("house map reports", () => {
+  test("a pin on one client shows up on the house list", async () => {
+    const dropped = await fetch(base + "/api/maps/reports", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ type: "hazard", lat: 33.75, lon: -84.39 }),
+    });
+    expect(dropped.status).toBe(200);
+    const listed = await (await fetch(base + "/api/maps/reports")).json();
+    expect(listed.reports.some((row) => row.type === "hazard")).toBe(true);
+    const bad = await fetch(base + "/api/maps/reports", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ type: "flock-feed", lat: 33.75, lon: -84.39 }),
+    });
+    expect(bad.status).toBe(400);
+  });
+});
+
 describe("LAN write gates", () => {
   test("homework, weixnet, and blob refuse anonymous callers", async () => {
     const headers = { "content-type": "application/json" };

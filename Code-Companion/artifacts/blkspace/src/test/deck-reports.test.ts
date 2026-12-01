@@ -3,6 +3,7 @@ import {
   addReport,
   coarsePoint,
   loadReports,
+  mergeReports,
   pruneReports,
   reportEventContent,
   reportHint,
@@ -64,6 +65,16 @@ describe("yard travel reports", () => {
       },
     };
     expect(loadReports(storage).map((report) => report.type)).toEqual(["jam"]);
+  });
+
+  it("merges a house pin with the phone copy", () => {
+    const now = Date.now();
+    const local = addReport([], "jam", { lat: 33.75, lon: -84.39 }, now);
+    const house = addReport([], "police", { lat: 33.751, lon: -84.391 }, now);
+    expect(mergeReports(local, house).map((row) => row.type).sort()).toEqual([
+      "jam",
+      "police",
+    ]);
   });
 
   it("tells a driver what a closed road and a police stop mean", () => {

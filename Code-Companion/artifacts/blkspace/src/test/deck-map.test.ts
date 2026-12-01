@@ -181,8 +181,15 @@ describe("deck map", () => {
   });
 
   it("drops a stored draft that is not JSON", () => {
-    expect(loadMapDraft({ getItem: () => "{" }).osrmBase).toBe(
-      "http://127.0.0.1:18731",
-    );
+    expect(loadMapDraft({ getItem: () => "{" }).osrmBase).toBe("/api/maps/osrm");
+    expect(
+      loadMapDraft({
+        getItem: () =>
+          JSON.stringify({
+            osrmBase: "http://127.0.0.1:18731",
+            geocoderBase: "http://127.0.0.1:8088",
+          }),
+      }).osrmBase,
+    ).toBe("/api/maps/osrm");
   });
 });

@@ -12,6 +12,8 @@ import { createYardDesk } from "./yard-desk.mjs";
 import { createYardLive } from "./yard-live.mjs";
 import { createRtmpIngest } from "./rtmp-ingest.mjs";
 import { createConsoleLobby } from "./console-lobby.mjs";
+import { createTravelReports } from "./travel-reports.mjs";
+import { proxyOsrm, proxySearch } from "./maps-proxy.mjs";
 import { createPortfolio } from "./portfolio.mjs";
 import {
   SAMPLE_CONSOLE_POSTS,
@@ -211,6 +213,12 @@ export function createApiHandler(env, { origins, development = false } = {}) {
       env.CONSOLE_LOBBY_FILE ||
       nodePath.join(shareRoot(env), "lobby.json"),
   });
+  const travel = createTravelReports({
+    file:
+      env.TRAVEL_REPORTS_FILE ||
+      nodePath.join(shareRoot(env), "travel-reports.json"),
+  });
+  const mapLimit = createWriteLimiter(20);
   const configuredLimit = Number(env.WRITE_LIMIT);
   const limit = createWriteLimiter(
     Number.isInteger(configuredLimit) && configuredLimit > 0
@@ -281,6 +289,40 @@ export function createApiHandler(env, { origins, development = false } = {}) {
           "cache-control": "no-store",
         });
         res.end(html);
+        return;
+      }
+
+      if (req.method === "GET" && path === "/api/maps/reports") {
+        return json(res, 200, { ok: true, reports: travel.list() });
+      }
+      if (req.method === "POST" && path === "/api/maps/reports") {
+        const { body } = await readJson(req);
+        const ip = String(req.socket?.remoteAddress || "lan");
+        mapLimit(`maps:${ip}`);
+        const row = travel.add(body);
+        if (!row) throw new HttpError(400, "Mark a place with a type.");
+        return json(res, 200, { ok: true, report: row, reports: travel.list() });
+      }
+      if (req.method === "GET" && path.startsWith("/api/maps/osrm")) {
+        const got = await proxyOsrm(req.url, env);
+        res.writeHead(got.status, {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+        });
+        res.end(got.text);
+        return;
+      }
+      if (req.method === "GET" && path === "/api/maps/search") {
+        const lat = Number(url.searchParams.get("lat"));
+        const lon = Number(url.searchParams.get("lon"));
+        const near =
+          Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : null;
+        const got = await proxySearch(url.searchParams.get("q"), near, env);
+        res.writeHead(got.status, {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+        });
+        res.end(got.text);
         return;
       }
 

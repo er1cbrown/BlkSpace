@@ -74,7 +74,11 @@ describe("maps app", () => {
     expect(screen.getByLabelText("Map legend")).toBeTruthy();
     expect(screen.getByText("No GPS yet")).toBeTruthy();
     expect(screen.getByText("No route yet.")).toBeTruthy();
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(
+      fetchMock.mock.calls.every((call) =>
+        String(call[0]).includes("/api/maps/reports"),
+      ),
+    ).toBe(true);
 
     fireEvent.click(screen.getByRole("button", { name: "Get route" }));
 
@@ -82,8 +86,11 @@ describe("maps app", () => {
       (await screen.findAllByText("Head right on Peachtree Street")).length,
     ).toBeGreaterThan(0);
     expect(screen.getByText("1.2 km · 3 min")).toBeTruthy();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    const url = String(fetchMock.mock.calls[0]?.[0]);
+    const url = String(
+      fetchMock.mock.calls
+        .map((call) => String(call[0]))
+        .find((href) => href.includes("/route/")),
+    );
     expect(url.startsWith("http://127.0.0.1:5000/route/v1/driving/")).toBe(true);
     expect(url.includes("-84.390000,33.750000;-84.380000,33.760000")).toBe(true);
   });
@@ -204,7 +211,11 @@ describe("maps app", () => {
     expect(
       (screen.getByLabelText("End latitude") as HTMLInputElement).value,
     ).toBe("33.800000");
-    const routeUrl = String(fetchMock.mock.calls[1]?.[0]);
+    const routeUrl = String(
+      fetchMock.mock.calls
+        .map((call) => String(call[0]))
+        .find((href) => href.includes("/route/")),
+    );
     expect(routeUrl).toContain(
       "-84.390000,33.750000;-84.385000,33.755000;-84.300000,33.800000",
     );
