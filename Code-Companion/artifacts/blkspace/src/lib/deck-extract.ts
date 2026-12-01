@@ -5,6 +5,9 @@ export type DeckPoi = {
   lat: number;
   lon: number;
   kind: string;
+  operator?: string;
+  cameraType?: string;
+  direction?: string;
 };
 
 export type DeckRoad = {
@@ -84,7 +87,17 @@ function isCamera(tags: Record<string, string>): boolean {
   if (lower(tags, "man_made") === "surveillance") return true;
   if (lower(tags, "highway") === "speed_camera") return true;
   if (lower(tags, "amenity") === "speed_camera") return true;
+  const cameraType = lower(tags, "camera:type") || lower(tags, "surveillance:type");
+  if (cameraType === "alpr" || cameraType === "anpr") return true;
   return false;
+}
+
+function cameraTypeFromTags(tags: Record<string, string>): string {
+  const tagged = lower(tags, "camera:type") || lower(tags, "surveillance:type");
+  if (tagged === "alpr" || tagged === "anpr") return "alpr";
+  if (lower(tags, "highway") === "speed_camera") return "speed";
+  if (lower(tags, "amenity") === "speed_camera") return "speed";
+  return "surveillance";
 }
 
 function poiFromNode(node: NodeRec): DeckPoi | null {
@@ -93,12 +106,18 @@ function poiFromNode(node: NodeRec): DeckPoi | null {
     return { name: fuelName(node.tags), lat: node.lat, lon: node.lon, kind: "fuel" };
   }
   if (isCamera(node.tags)) {
-    return {
+    const poi: DeckPoi = {
       name: cameraName(node.tags),
       lat: node.lat,
       lon: node.lon,
       kind: "camera",
+      cameraType: cameraTypeFromTags(node.tags),
     };
+    const operator = raw(node.tags, "operator");
+    if (operator) poi.operator = operator;
+    const direction = raw(node.tags, "camera:direction") || raw(node.tags, "direction");
+    if (direction) poi.direction = direction;
+    return poi;
   }
   const name = raw(node.tags, "name");
   if (!name) return null;

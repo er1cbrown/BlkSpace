@@ -7,9 +7,11 @@ import { DeckStreetMap } from "@/components/cyberdeck/DeckStreetMap";
 import sampleRoads from "../../../data/deck-sample/roads.json";
 import samplePois from "../../../data/deck-sample/pois.json";
 import { BASEMAP_ATTRIBUTION } from "@/lib/deck-basemap";
-import { poisFromJson } from "@/lib/deck-search";
+import { cameraBlurb, nearestPoi, poisFromJson, type Poi } from "@/lib/deck-search";
 import {
+  camerasNear,
   formatSpeed,
+  isCameraPoi,
   liveNextTurn,
   remainDurationS,
   roadLinesFromGeoJSON,
@@ -44,7 +46,9 @@ import {
   addReport,
   loadReports,
   pruneReports,
+  reportHint,
   reportLabel,
+  reportMark,
   reportsNear,
   REPORTS_KEY,
   REPORT_TYPES,
@@ -81,6 +85,7 @@ export function DeckMapApp() {
   const [startLabel, setStartLabel] = useState("Start");
   const [destLabel, setDestLabel] = useState("End");
   const [lockFollow, setLockFollow] = useState(false);
+  const [selectedPoi, setSelectedPoi] = useState<Poi | null>(null);
   const fromRef = useRef<LonLat | null>(null);
   const toRef = useRef<LonLat | null>(null);
   const osrmRef = useRef(draft.osrmBase);
@@ -220,6 +225,7 @@ export function DeckMapApp() {
   const nearby = fromPoint ? reportsNear(reports, fromPoint) : [];
   const roads = useMemo(() => roadLinesFromGeoJSON(sampleRoads), []);
   const pois = useMemo(() => poisFromJson(samplePois), []);
+  const nearCameras = fromPoint ? camerasNear(pois, fromPoint, 500) : [];
 
   useEffect(() => {
     if (skipSuggest.current) {
@@ -263,6 +269,12 @@ export function DeckMapApp() {
       setReports((current) => addReport(current, dropType, point));
       setDropType(null);
       setStatus(`${reportLabel(dropType)} marked. It fades after 45 minutes.`);
+      return;
+    }
+    const hit = nearestPoi(pois, point, 40);
+    if (hit && isCameraPoi(hit)) {
+      setSelectedPoi(hit);
+      setStatus(cameraBlurb(hit));
       return;
     }
     if (pin === "from") writePoint("from", point);
@@ -532,11 +544,25 @@ export function DeckMapApp() {
                   </div>
                 </>
               ) : null}
+              {selectedPoi && isCameraPoi(selectedPoi) ? (
+                <p>{cameraBlurb(selectedPoi)}</p>
+              ) : null}
+              {nearCameras.length > 0 ? (
+                <p>
+                  Cameras nearby:{" "}
+                  {nearCameras.map((poi) => poi.name).join(", ")}
+                </p>
+              ) : null}
             </div>
           {nearby.length > 0 ? (
-            <p className="pointer-events-none absolute bottom-36 left-3 z-20 rounded-md bg-background/90 px-2 py-1 text-xs">
-              Nearby: {nearby.map((report) => reportLabel(report.type)).join(", ")}
-            </p>
+            <ul className="pointer-events-none absolute bottom-36 left-3 z-20 max-w-xs space-y-1 rounded-md bg-background/90 px-2 py-1 text-xs">
+              {nearby.map((report) => (
+                <li key={report.id}>
+                  {reportMark(report.type)} {reportLabel(report.type)} —{" "}
+                  {reportHint(report.type)}
+                </li>
+              ))}
+            </ul>
           ) : null}
 
           <div className="pointer-events-none absolute inset-x-0 top-0 z-20 p-3">
@@ -686,6 +712,9 @@ export function DeckMapApp() {
             {following ? "Stop following" : "Follow the receiver"}
           </Button>
         </div>
+        <p className="text-xs text-muted-foreground" aria-label="Map legend">
+          P police · C camera · X crash · ! hazard · T traffic · ⊘ closed
+        </p>
         <div className="flex flex-wrap gap-2" aria-label="Road reports">
           {REPORT_TYPES.map((type) => (
             <Button

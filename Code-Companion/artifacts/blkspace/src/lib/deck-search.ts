@@ -5,6 +5,9 @@ export type Poi = {
   lat: number;
   lon: number;
   kind: string;
+  operator?: string;
+  cameraType?: string;
+  direction?: string;
 };
 
 export type PoiHit = {
@@ -41,6 +44,9 @@ export function poisFromJson(body: unknown): Poi[] {
       lat?: unknown;
       lon?: unknown;
       kind?: unknown;
+      operator?: unknown;
+      cameraType?: unknown;
+      direction?: unknown;
     };
     const name = typeof record.name === "string" ? record.name.trim() : "";
     const lat = Number(record.lat);
@@ -49,7 +55,17 @@ export function poisFromJson(body: unknown): Poi[] {
     if (!name) continue;
     if (!Number.isFinite(lat) || lat < -90 || lat > 90) continue;
     if (!Number.isFinite(lon) || lon < -180 || lon > 180) continue;
-    pois.push({ name, lat, lon, kind });
+    const poi: Poi = { name, lat, lon, kind };
+    if (typeof record.operator === "string" && record.operator.trim()) {
+      poi.operator = record.operator.trim();
+    }
+    if (typeof record.cameraType === "string" && record.cameraType.trim()) {
+      poi.cameraType = record.cameraType.trim().toLowerCase();
+    }
+    if (typeof record.direction === "string" && record.direction.trim()) {
+      poi.direction = record.direction.trim();
+    }
+    pois.push(poi);
   }
   return pois;
 }
@@ -72,7 +88,12 @@ export function searchPois(
   const pool = FUEL.has(q)
     ? pois.filter((poi) => isFuel(poi.kind))
     : CAMERA.has(q)
-      ? pois.filter((poi) => isCamera(poi.kind))
+      ? pois.filter(
+          (poi) =>
+            isCamera(poi.kind) ||
+            poi.cameraType === "alpr" ||
+            poi.cameraType === "speed",
+        )
       : pois.filter((poi) => poi.name.toLowerCase().includes(q));
   const ranked = [...pool].sort((a, b) => {
     if (!query.near) return a.name.localeCompare(b.name);
@@ -83,4 +104,34 @@ export function searchPois(
     lat: poi.lat,
     lon: poi.lon,
   }));
+}
+
+export function nearestPoi(
+  pois: readonly Poi[],
+  at: { lat: number; lon: number },
+  meters = 40,
+): Poi | null {
+  let best: Poi | null = null;
+  let bestMeters = meters;
+  for (const poi of pois) {
+    const d = metersBetween(at, poi);
+    if (d <= bestMeters) {
+      best = poi;
+      bestMeters = d;
+    }
+  }
+  return best;
+}
+
+export function cameraBlurb(poi: Poi): string {
+  const type =
+    poi.cameraType === "alpr"
+      ? "ALPR (OSM tag, no feed)"
+      : poi.cameraType === "speed"
+        ? "Speed camera"
+        : "Street camera";
+  const bits = [poi.name, type];
+  if (poi.operator) bits.push(poi.operator);
+  if (poi.direction) bits.push(poi.direction);
+  return bits.join(" · ");
 }

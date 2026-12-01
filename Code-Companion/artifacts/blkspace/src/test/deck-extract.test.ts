@@ -17,6 +17,13 @@ const xml = `<?xml version="1.0" encoding="UTF-8"?>
     <tag k="amenity" v="library"/>
     <tag k="name" v="Town Library"/>
   </node>
+  <node id="30" lat="33.7502" lon="-84.3899">
+    <tag k="man_made" v="surveillance"/>
+    <tag k="camera:type" v="ALPR"/>
+    <tag k="operator" v="City"/>
+    <tag k="name" v="Peachtree ALPR"/>
+    <tag k="camera:direction" v="north"/>
+  </node>
   <node id="7" lat="33.753" lon="-84.387">
     <tag k="amenity" v="fuel"/>
   </node>
@@ -127,6 +134,15 @@ describe("map extract", () => {
     expect(extracted.pois).toEqual([
       { name: "Shell", lat: 33.7501, lon: -84.3901, kind: "fuel" },
       { name: "Town Library", lat: 33.752, lon: -84.388, kind: "place" },
+      {
+        name: "Peachtree ALPR",
+        lat: 33.7502,
+        lon: -84.3899,
+        kind: "camera",
+        cameraType: "alpr",
+        operator: "City",
+        direction: "north",
+      },
       { name: "Fuel", lat: 33.753, lon: -84.387, kind: "fuel" },
       {
         name: "Way Pump",

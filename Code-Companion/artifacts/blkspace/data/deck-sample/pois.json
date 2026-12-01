@@ -129,12 +129,17 @@
     "name": "Street camera · MLK",
     "lat": 33.7493,
     "lon": -84.3872,
-    "kind": "camera"
+    "kind": "camera",
+    "cameraType": "alpr",
+    "operator": "OSM",
+    "direction": "east"
   },
   {
     "name": "Street camera · Washington",
     "lat": 33.7513,
     "lon": -84.3875,
-    "kind": "camera"
+    "kind": "camera",
+    "cameraType": "surveillance",
+    "operator": "OSM"
   }
 ]

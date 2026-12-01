@@ -13,6 +13,7 @@ export const REPORT_TYPES = [
   "crash",
   "hazard",
   "jam",
+  "closed",
 ] as const;
 
 export type ReportType = (typeof REPORT_TYPES)[number];
@@ -30,6 +31,7 @@ const LABELS: Record<ReportType, string> = {
   crash: "Crash",
   hazard: "Hazard",
   jam: "Traffic",
+  closed: "Closed",
 };
 
 const MARKS: Record<ReportType, string> = {
@@ -38,6 +40,25 @@ const MARKS: Record<ReportType, string> = {
   crash: "X",
   hazard: "!",
   jam: "T",
+  closed: "⊘",
+};
+
+const HINTS: Record<ReportType, string> = {
+  police: "Slow down. Cop or stop ahead.",
+  camera: "Camera on the road. OSM pin or a yard report, no live feed.",
+  crash: "Crash. Expect delay or a blocked lane.",
+  hazard: "Hazard in the road. Debris, animal, or ice.",
+  jam: "Traffic backup. Give extra time.",
+  closed: "Road closed. Reroute if this is on your path.",
+};
+
+export const REPORT_FILL: Record<ReportType, string> = {
+  police: "#60a5fa",
+  camera: "#facc15",
+  crash: "#f87171",
+  hazard: "#fb923c",
+  jam: "#c084fc",
+  closed: "#ef4444",
 };
 
 export function reportLabel(type: ReportType): string {
@@ -46,6 +67,10 @@ export function reportLabel(type: ReportType): string {
 
 export function reportMark(type: ReportType): string {
   return MARKS[type];
+}
+
+export function reportHint(type: ReportType): string {
+  return HINTS[type];
 }
 
 export function isReportType(value: string): value is ReportType {

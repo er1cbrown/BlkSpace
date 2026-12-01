@@ -70,6 +70,8 @@ describe("maps app", () => {
     expect(screen.getByText(/Roads and stores from OSM/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Zoom in" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Camera" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Closed" })).toBeTruthy();
+    expect(screen.getByLabelText("Map legend")).toBeTruthy();
     expect(screen.getByText("No GPS yet")).toBeTruthy();
     expect(screen.getByText("No route yet.")).toBeTruthy();
     expect(fetchMock).not.toHaveBeenCalled();

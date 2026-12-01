@@ -5,6 +5,7 @@ import {
   loadReports,
   pruneReports,
   reportEventContent,
+  reportHint,
   reportsNear,
   REPORT_TTL_MS,
   REPORTS_KEY,
@@ -63,5 +64,11 @@ describe("yard travel reports", () => {
       },
     };
     expect(loadReports(storage).map((report) => report.type)).toEqual(["jam"]);
+  });
+
+  it("tells a driver what a closed road and a police stop mean", () => {
+    expect(reportHint("closed")).toMatch(/closed/i);
+    expect(reportHint("police")).toMatch(/cop/i);
+    expect(reportHint("hazard")).toMatch(/hazard/i);
   });
 });

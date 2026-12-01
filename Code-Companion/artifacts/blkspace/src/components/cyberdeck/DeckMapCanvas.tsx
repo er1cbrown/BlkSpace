@@ -14,7 +14,7 @@ import {
 import { DEFAULT_RASTER_TILES } from "@/lib/deck-basemap";
 import { isCameraPoi } from "@/lib/deck-travel";
 import type { Poi } from "@/lib/deck-search";
-import { reportMark, type TravelReport } from "@/lib/deck-reports";
+import { REPORT_FILL, reportMark, type TravelReport } from "@/lib/deck-reports";
 
 type Props = {
   from: LonLat | null;
@@ -209,19 +209,19 @@ export function DeckMapCanvas({
         }
       }
 
-      const reportFill: Record<string, string> = {
-        police: "#60a5fa",
-        camera: "#facc15",
-        crash: "#f87171",
-        hazard: "#fb923c",
-        jam: "#c084fc",
-      };
       for (const report of reports) {
         const pixel = project(report.point, view, width, height);
         ctx.beginPath();
-        ctx.arc(pixel.x, pixel.y, 9, 0, Math.PI * 2);
-        ctx.fillStyle = reportFill[report.type] ?? "#e7e5e4";
+        if (report.type === "closed") {
+          ctx.rect(pixel.x - 9, pixel.y - 9, 18, 18);
+        } else {
+          ctx.arc(pixel.x, pixel.y, 10, 0, Math.PI * 2);
+        }
+        ctx.fillStyle = REPORT_FILL[report.type] ?? "#e7e5e4";
         ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#fff";
+        ctx.stroke();
         ctx.fillStyle = "#111827";
         ctx.font = "bold 11px sans-serif";
         ctx.textAlign = "center";

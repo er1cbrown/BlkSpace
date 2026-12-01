@@ -9,8 +9,9 @@ export const CAMERA_KINDS = new Set([
   "speed_camera",
 ]);
 
-export function isCameraPoi(poi: Pick<Poi, "kind">): boolean {
-  return CAMERA_KINDS.has(poi.kind.trim().toLowerCase());
+export function isCameraPoi(poi: Pick<Poi, "kind" | "cameraType">): boolean {
+  if (CAMERA_KINDS.has(poi.kind.trim().toLowerCase())) return true;
+  return poi.cameraType === "alpr" || poi.cameraType === "speed";
 }
 
 export function headingDegrees(from: LonLat, to: LonLat): number {
