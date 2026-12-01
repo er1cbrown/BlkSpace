@@ -8,7 +8,12 @@ export function cloudApiPlugin() {
     const api = createApiHandler(env, { development: true });
     server.middlewares.use((req, res, next) => {
       const path = req.url?.split("?")[0];
-      if (path?.startsWith("/api/") || path === "/console.html")
+      if (
+        path?.startsWith("/api/") ||
+        path === "/console.html" ||
+        path === "/yard-share" ||
+        path?.startsWith("/yard-share/")
+      )
         return api(req, res);
       next();
     });

@@ -1,3 +1,7 @@
+import { createReadStream, readdirSync, statSync } from "node:fs";
+import { realpathSync } from "node:fs";
+import nodePath from "node:path";
+import { fileURLToPath } from "node:url";
 import { authenticate, createWriteLimiter } from "./auth.mjs";
 import { HttpError, json, readJson } from "./http.mjs";
 import { uploadTarget } from "./media.mjs";
@@ -9,8 +13,10 @@ import { createRtmpIngest } from "./rtmp-ingest.mjs";
 import { createPortfolio } from "./portfolio.mjs";
 import {
   SAMPLE_CONSOLE_POSTS,
+  isSafeSharePath,
   postsFromRows,
   renderConsoleHtml,
+  renderShareIndex,
 } from "../src/lib/console-yard.ts";
 import { createHubs, termsDocument } from "./hubs.mjs";
 import { readYardFile, readYardManifest } from "./yard-photos.mjs";
@@ -145,6 +151,47 @@ function notificationOptions(url, body = {}) {
   };
 }
 
+const SHARE_TYPES = {
+  ".html": "text/html; charset=utf-8",
+  ".txt": "text/plain; charset=utf-8",
+  ".mp3": "audio/mpeg",
+  ".ogg": "audio/ogg",
+};
+
+function shareRoot(env) {
+  const raw =
+    env.YARD_SHARE_DIR ||
+    fileURLToPath(new URL("../yard-share/", import.meta.url));
+  return nodePath.resolve(raw);
+}
+
+function listShareFiles(root) {
+  const out = [];
+  function walk(dir, prefix) {
+    let names;
+    try {
+      names = readdirSync(dir);
+    } catch {
+      return;
+    }
+    for (const name of names) {
+      const rel = prefix ? `${prefix}/${name}` : name;
+      if (!isSafeSharePath(rel) || out.length >= 200) continue;
+      const full = nodePath.join(dir, name);
+      let info;
+      try {
+        info = statSync(full);
+      } catch {
+        continue;
+      }
+      if (info.isDirectory()) walk(full, rel);
+      else if (info.isFile()) out.push(rel);
+    }
+  }
+  walk(root, "");
+  return out;
+}
+
 export function createApiHandler(env, { origins, development = false } = {}) {
   const portfolio = createPortfolio(env);
   const hubs = createHubs(env);
@@ -202,6 +249,51 @@ export function createApiHandler(env, { origins, development = false } = {}) {
           "cache-control": "no-store",
         });
         res.end(html);
+        return;
+      }
+
+      if (
+        (req.method === "GET" || req.method === "HEAD") &&
+        (path === "/yard-share" || path.startsWith("/yard-share/"))
+      ) {
+        const root = shareRoot(env);
+        const rel = path === "/yard-share" ? "" : path.slice("/yard-share/".length);
+        if (!rel) {
+          const html = renderShareIndex(listShareFiles(root));
+          res.writeHead(200, {
+            "content-type": "text/html; charset=utf-8",
+            "cache-control": "no-store",
+          });
+          if (req.method === "HEAD") return res.end();
+          res.end(html);
+          return;
+        }
+        if (!isSafeSharePath(rel)) throw new HttpError(404, "Not found.");
+        const filename = nodePath.resolve(root, rel);
+        let actualRoot;
+        let actual;
+        try {
+          actualRoot = realpathSync(root);
+          actual = realpathSync(filename);
+        } catch {
+          throw new HttpError(404, "Not found.");
+        }
+        if (!actual.startsWith(actualRoot + nodePath.sep))
+          throw new HttpError(404, "Not found.");
+        const info = statSync(actual);
+        if (!info.isFile()) throw new HttpError(404, "Not found.");
+        res.writeHead(200, {
+          "content-type":
+            SHARE_TYPES[nodePath.extname(actual).toLowerCase()] ||
+            "application/octet-stream",
+          "content-length": info.size,
+          "cache-control": "no-store",
+        });
+        if (req.method === "HEAD") return res.end();
+        const stream = createReadStream(actual);
+        stream.on("error", () => res.destroy());
+        res.on("close", () => stream.destroy());
+        stream.pipe(res);
         return;
       }
 

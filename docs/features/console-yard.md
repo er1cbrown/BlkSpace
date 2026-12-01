@@ -12,8 +12,9 @@ bun run dev
 
 - PS3 browser: `http://LAPTOP:24442/console.html` (live posts when Turso is set; else sample)
 - Same HTML: `http://LAPTOP:24442/api/console.html`
+- HTTP files: `http://LAPTOP:24442/yard-share/` (posts + music, HTML 4 index)
 - PS2 / Xbox: share `yard-share/` over **SMB** or **FTP**
-- PS3 media: point **DLNA** at `yard-share/` (music later)
+- PS3 media: point **DLNA** at `yard-share/` (or play mp3s from `/yard-share/music/`)
 
 ## What they get
 

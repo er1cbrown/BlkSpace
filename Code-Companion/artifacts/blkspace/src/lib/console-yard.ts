@@ -67,7 +67,7 @@ export function renderConsoleHtml(posts: readonly ConsolePost[]): string {
 </head>
 <body>
   <h1>BlkSpace console yard</h1>
-  <p>PS3 browser: this page. PS2 / Xbox: copy files from yard-share over FTP or SMB. Maps stay on a phone or laptop.</p>
+  <p>PS3 browser: this page. Files: <a href="/yard-share/">/yard-share/</a>. PS2 / Xbox: FTP or SMB the same folder. Maps stay on a phone or laptop.</p>
   <table>
 ${rows}
   </table>
@@ -100,6 +100,47 @@ export function postsFromRows(
     });
   }
   return posts.sort((a, b) => b.at - a.at).slice(0, 40);
+}
+
+export function isSafeSharePath(rel: string): boolean {
+  if (!rel || rel.includes("..") || rel.includes("\\") || rel.startsWith("/"))
+    return false;
+  return (
+    /^[A-Za-z0-9._/-]+$/.test(rel) &&
+    !rel.split("/").some((part) => !part || part.startsWith("."))
+  );
+}
+
+export function renderShareIndex(paths: readonly string[]): string {
+  const rows = paths
+    .filter(isSafeSharePath)
+    .sort()
+    .map(
+      (rel) =>
+        `    <tr><td><a href="/yard-share/${escapeHtml(rel)}">${escapeHtml(rel)}</a></td></tr>`,
+    )
+    .join("\n");
+  return `<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  <title>BlkSpace yard-share</title>
+  <style type="text/css">
+    body { background: #111; color: #eee; font-family: Arial, sans-serif; margin: 12px; }
+    h1 { color: #f97316; font-size: 22px; }
+    a { color: #38bdf8; }
+    td { padding: 6px 0; border-bottom: 1px solid #333; }
+  </style>
+</head>
+<body>
+  <h1>yard-share</h1>
+  <p><a href="/console.html">Console yard</a>. Drop mp3s in music/. FTP/SMB still work on this folder.</p>
+  <table>
+${rows || "    <tr><td>Empty. Run bun run console:yard</td></tr>"}
+  </table>
+</body>
+</html>
+`;
 }
 
 export function yardShareFiles(posts: readonly ConsolePost[]): {

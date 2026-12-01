@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
 import { createHash } from "node:crypto";
-import { mkdtemp, writeFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
@@ -138,6 +138,7 @@ beforeAll(async () => {
       R2_SECRET_ACCESS_KEY: "test-secret",
       R2_BUCKET: "test",
       R2_PUBLIC_BASE_URL: "https://media.example.test",
+      YARD_SHARE_DIR: path.join(dir, "yard-share"),
       YARD_AUDIO_DIR: path.join(dir, "yard-audio"),
       YARD_IMAGE_DIR: path.join(dir, "yard-image"),
       YARD_VIDEO_DIR: path.join(dir, "yard-video"),
@@ -942,6 +943,22 @@ describe("standalone cloud server", () => {
     });
     expect(r.status).toBe(401);
     expect(sqlCalls).toBe(before);
+  });
+
+  test("yard-share is listed and files are served", async () => {
+    const share = path.join(dir, "yard-share");
+    await mkdir(path.join(share, "posts"), { recursive: true });
+    await writeFile(path.join(share, "posts", "p-lan.txt"), "from the laptop\n");
+    const index = await fetch(base + "/yard-share/");
+    expect(index.status).toBe(200);
+    const listing = await index.text();
+    expect(listing).toContain("HTML 4.01");
+    expect(listing).toContain("/yard-share/posts/p-lan.txt");
+    const file = await fetch(base + "/yard-share/posts/p-lan.txt");
+    expect(file.status).toBe(200);
+    expect(await file.text()).toContain("from the laptop");
+    expect((await fetch(base + "/yard-share/missing.txt")).status).toBe(404);
+    expect((await fetch(base + "/yard-share/.hidden")).status).toBe(404);
   });
 
   test("console.html is HTML 4 and includes live posts", async () => {

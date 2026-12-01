@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  isSafeSharePath,
   postsFromRows,
   renderConsoleHtml,
   renderPostTxt,
+  renderShareIndex,
   SAMPLE_CONSOLE_POSTS,
   yardShareFiles,
 } from "@/lib/console-yard";
@@ -40,5 +42,14 @@ describe("console yard", () => {
     expect(posts[0]!.id).toBe("legacy:9");
     expect(posts[0]!.author).toBe("tsu");
     expect(posts[0]!.body).toBe("On the yard.");
+  });
+
+  it("indexes share files and rejects path escape", () => {
+    expect(isSafeSharePath("posts/p1.txt")).toBe(true);
+    expect(isSafeSharePath("../secret")).toBe(false);
+    const html = renderShareIndex(["posts/p1.txt", "music/x.mp3"]);
+    expect(html).toContain("HTML 4.01");
+    expect(html).toContain("/yard-share/posts/p1.txt");
+    expect(html).not.toContain("type=\"module\"");
   });
 });
