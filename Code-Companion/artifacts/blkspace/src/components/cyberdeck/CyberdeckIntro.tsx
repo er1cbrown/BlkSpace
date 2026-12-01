@@ -31,6 +31,10 @@ export function CyberdeckIntro() {
           <Link href="/maps" className="text-primary underline-offset-4 hover:underline">
             Open the map
           </Link>
+          {" · "}
+          <a href="/console.html" className="text-primary underline-offset-4 hover:underline">
+            Console yard (PS3 HTML)
+          </a>
         </p>
       </header>
 

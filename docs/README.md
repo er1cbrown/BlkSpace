@@ -58,6 +58,7 @@ BlkSpace has **50+ docs**. Most people only need **one file** from each column:
 | Security | [`security-considerations.md`](security-considerations.md) |
 | Amalgamation / competitors | [`blkspace-hybrid.md`](blkspace-hybrid.md) (Facebook+IG+Threads · Myspace/Newgrounds) · [`amalgamation-honest-competitive-review.md`](amalgamation-honest-competitive-review.md) · [`amalgamation-use-case-testing.md`](amalgamation-use-case-testing.md) · [`amalgamation-feature-gap-and-mobile-roadmap.md`](amalgamation-feature-gap-and-mobile-roadmap.md) |
 | Account recovery | [`campus-account-recovery.md`](campus-account-recovery.md) · [`../FIRST_RUN.md`](../FIRST_RUN.md) |
+| Console yard (PS2/PS3/Xbox) | [`features/console-yard.md`](features/console-yard.md) — thin HTML + SMB/FTP/DLNA; maps stay on phone |
 
 ### Yard release to students
 | Doc | Why |

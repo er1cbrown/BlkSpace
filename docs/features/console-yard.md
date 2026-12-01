@@ -1,0 +1,48 @@
+# Console yard (PS2 / PS3 / OG Xbox)
+
+Consoles stay **clients**. BlkSpace stays on the laptop.
+
+## What to run
+
+```bash
+cd Code-Companion/artifacts/blkspace
+bun run console:yard
+bun run dev
+```
+
+- PS3 browser: `http://LAPTOP:24442/console.html`
+- PS2 / Xbox: share `yard-share/` over **SMB** or **FTP**
+- PS3 media: point **DLNA** at `yard-share/` (music later)
+
+## What they get
+
+| Console | Path |
+|---|---|
+| PS3 Slim | Thin HTML yard + DLNA |
+| PS2 Slim | FTP / OPL SMB of `yard-share/posts` |
+| OG Xbox | FTP / shared folder |
+
+## What they do not get
+
+`/maps`, Nostr, Iroh, Reticulum, BKSPC. Those stay on phone/laptop.
+
+## Live posts
+
+Default export is the sample feed. To dump real yard posts:
+
+```bash
+# JSON dump of portfolio_posts rows:
+# [{ "post_uid", "author_handle", "content", "created_at" }, ...]
+CONSOLE_YARD_JSON=./data/console-posts.json bun run console:yard
+
+# or a local SQLite copy of the hosted DB:
+CONSOLE_YARD_SQLITE=./data/yard.sqlite bun run console:yard
+```
+
+## Music (DLNA)
+
+Drop your own mp3s in `yard-share/music/`. Do not commit dumps.
+
+## XLink / System Link
+
+Same Ethernet switch as the laptop is enough for **game** LAN (XLink Kai, PS2 System Link, OG Xbox). That traffic is not a BlkSpace identity, Nostr pubkey, or mesh hop. Keep it on the LAN.

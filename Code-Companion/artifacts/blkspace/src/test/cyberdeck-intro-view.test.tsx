@@ -23,6 +23,8 @@ describe("offline deck intro view", () => {
     expect(sync.getAttribute("href")).toBe("/mesh-test");
     const map = screen.getByRole("link", { name: "Open the map" });
     expect(map.getAttribute("href")).toBe("/maps");
+    const consoleYard = screen.getByRole("link", { name: /console yard/i });
+    expect(consoleYard.getAttribute("href")).toBe("/console.html");
 
     const offline = screen.getByText("1. Offline core");
     const mesh = screen.getByText("3. Mesh");

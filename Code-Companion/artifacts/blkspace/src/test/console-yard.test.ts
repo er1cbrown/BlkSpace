@@ -1,0 +1,44 @@
+import { describe, expect, it } from "vitest";
+import {
+  postsFromRows,
+  renderConsoleHtml,
+  renderPostTxt,
+  SAMPLE_CONSOLE_POSTS,
+  yardShareFiles,
+} from "@/lib/console-yard";
+
+describe("console yard", () => {
+  it("renders HTML 4 a PS3 browser can read, with no module scripts", () => {
+    const html = renderConsoleHtml(SAMPLE_CONSOLE_POSTS);
+    expect(html).toContain("HTML 4.01");
+    expect(html).toContain("BlkSpace console yard");
+    expect(html).toContain("PS3");
+    expect(html).toContain("FTP or SMB");
+    expect(html).not.toContain("type=\"module\"");
+    expect(html).not.toContain("maplibre");
+  });
+
+  it("writes txt posts and a README for SMB/FTP/DLNA", () => {
+    const files = yardShareFiles(SAMPLE_CONSOLE_POSTS);
+    expect(files.some((file) => file.path === "console.html")).toBe(true);
+    expect(files.some((file) => file.path === "README.txt")).toBe(true);
+    expect(files.some((file) => file.path === "posts/p1.txt")).toBe(true);
+    expect(renderPostTxt(SAMPLE_CONSOLE_POSTS[0]!)).toContain("laptop");
+  });
+
+  it("maps portfolio_posts rows into console posts", () => {
+    const posts = postsFromRows([
+      {
+        post_uid: "legacy:9",
+        author_handle: "tsu",
+        content: "On the yard.",
+        created_at: "2024-01-02T00:00:00.000Z",
+      },
+      { id: "", content: "" },
+    ]);
+    expect(posts).toHaveLength(1);
+    expect(posts[0]!.id).toBe("legacy:9");
+    expect(posts[0]!.author).toBe("tsu");
+    expect(posts[0]!.body).toBe("On the yard.");
+  });
+});
