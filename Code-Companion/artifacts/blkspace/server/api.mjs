@@ -7,6 +7,11 @@ import { createYardDesk } from "./yard-desk.mjs";
 import { createYardLive } from "./yard-live.mjs";
 import { createRtmpIngest } from "./rtmp-ingest.mjs";
 import { createPortfolio } from "./portfolio.mjs";
+import {
+  SAMPLE_CONSOLE_POSTS,
+  postsFromRows,
+  renderConsoleHtml,
+} from "../src/lib/console-yard.ts";
 import { createHubs, termsDocument } from "./hubs.mjs";
 import { readYardFile, readYardManifest } from "./yard-photos.mjs";
 import {
@@ -174,6 +179,29 @@ export function createApiHandler(env, { origins, development = false } = {}) {
       if (req.method === "OPTIONS") {
         res.writeHead(204);
         res.end();
+        return;
+      }
+
+      if (
+        req.method === "GET" &&
+        (path === "/console.html" ||
+          path === "/api/console" ||
+          path === "/api/console.html")
+      ) {
+        let posts = SAMPLE_CONSOLE_POSTS;
+        try {
+          const listed = await portfolio.posts({ limit: 40 });
+          const live = postsFromRows(listed.rows || []);
+          if (live.length) posts = live;
+        } catch {
+          // Unconfigured Turso or SQL errors: keep the sample yard readable.
+        }
+        const html = renderConsoleHtml(posts);
+        res.writeHead(200, {
+          "content-type": "text/html; charset=utf-8",
+          "cache-control": "no-store",
+        });
+        res.end(html);
         return;
       }
 

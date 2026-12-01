@@ -46,7 +46,11 @@ export function createApp({ env = process.env, publicDir, origins } = {}) {
     res.setHeader("referrer-policy", "strict-origin-when-cross-origin");
     try {
       const url = new URL(req.url || "/", "http://internal");
-      if (url.pathname === "/api" || url.pathname.startsWith("/api/"))
+      if (
+        url.pathname === "/api" ||
+        url.pathname.startsWith("/api/") ||
+        url.pathname === "/console.html"
+      )
         return await api(req, res);
       if (req.method !== "GET" && req.method !== "HEAD")
         return json(res, 405, { ok: false, error: "Method not allowed." });

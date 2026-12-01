@@ -944,6 +944,26 @@ describe("standalone cloud server", () => {
     expect(sqlCalls).toBe(before);
   });
 
+  test("console.html is HTML 4 and includes live posts", async () => {
+    const created = await post("/api/portfolio/post", {
+      id: 1901,
+      authorHandle: "console",
+      content: "ps3 can read this",
+      townTag: "tsu",
+      mediaBlobs: [],
+    });
+    expect(created.status).toBe(200);
+    const page = await fetch(base + "/console.html");
+    expect(page.status).toBe(200);
+    expect(page.headers.get("content-type")).toMatch(/text\/html/);
+    const html = await page.text();
+    expect(html).toContain("HTML 4.01");
+    expect(html).toContain("ps3 can read this");
+    expect(html).not.toContain("type=\"module\"");
+    const alias = await (await fetch(base + "/api/console.html")).text();
+    expect(alias).toContain("ps3 can read this");
+  });
+
   test("a signed post from one identity is visible to independent readers", async () => {
     const r = await post("/api/portfolio/post", {
       id: 1001,

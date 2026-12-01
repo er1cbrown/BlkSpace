@@ -7,7 +7,9 @@ export function cloudApiPlugin() {
     const env = loadEnv(server.config.mode, server.config.envDir, "");
     const api = createApiHandler(env, { development: true });
     server.middlewares.use((req, res, next) => {
-      if (req.url?.startsWith("/api/")) return api(req, res);
+      const path = req.url?.split("?")[0];
+      if (path?.startsWith("/api/") || path === "/console.html")
+        return api(req, res);
       next();
     });
   }
