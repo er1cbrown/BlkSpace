@@ -1,5 +1,6 @@
 import { createReadStream, readdirSync, statSync } from "node:fs";
 import { realpathSync } from "node:fs";
+import { networkInterfaces } from "node:os";
 import nodePath from "node:path";
 import { fileURLToPath } from "node:url";
 import { authenticate, createWriteLimiter } from "./auth.mjs";
@@ -14,8 +15,10 @@ import { createPortfolio } from "./portfolio.mjs";
 import {
   SAMPLE_CONSOLE_POSTS,
   isSafeSharePath,
+  lanHttpUrls,
   postsFromRows,
   renderConsoleHtml,
+  renderLanTxt,
   renderShareIndex,
 } from "../src/lib/console-yard.ts";
 import { createHubs, termsDocument } from "./hubs.mjs";
@@ -243,12 +246,25 @@ export function createApiHandler(env, { origins, development = false } = {}) {
         } catch {
           // Unconfigured Turso or SQL errors: keep the sample yard readable.
         }
-        const html = renderConsoleHtml(posts);
+        const port = Number(env.PORT) || 24442;
+        const urls = lanHttpUrls(networkInterfaces(), port);
+        const html = renderConsoleHtml(posts, urls);
         res.writeHead(200, {
           "content-type": "text/html; charset=utf-8",
           "cache-control": "no-store",
         });
         res.end(html);
+        return;
+      }
+
+      if (req.method === "GET" && path === "/lan.txt") {
+        const port = Number(env.PORT) || 24442;
+        const body = renderLanTxt(lanHttpUrls(networkInterfaces(), port));
+        res.writeHead(200, {
+          "content-type": "text/plain; charset=utf-8",
+          "cache-control": "no-store",
+        });
+        res.end(body);
         return;
       }
 

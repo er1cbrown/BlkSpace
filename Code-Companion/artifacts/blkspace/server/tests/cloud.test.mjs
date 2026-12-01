@@ -979,6 +979,10 @@ describe("standalone cloud server", () => {
     expect(html).not.toContain("type=\"module\"");
     const alias = await (await fetch(base + "/api/console.html")).text();
     expect(alias).toContain("ps3 can read this");
+    const lan = await fetch(base + "/lan.txt");
+    expect(lan.status).toBe(200);
+    expect(lan.headers.get("content-type")).toMatch(/text\/plain/);
+    expect(await lan.text()).toContain("BlkSpace LAN");
   });
 
   test("a signed post from one identity is visible to independent readers", async () => {

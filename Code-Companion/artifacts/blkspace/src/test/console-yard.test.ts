@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   isSafeSharePath,
+  lanHttpUrls,
   postsFromRows,
   renderConsoleHtml,
+  renderLanTxt,
   renderPostTxt,
   renderShareIndex,
   SAMPLE_CONSOLE_POSTS,
@@ -51,5 +53,22 @@ describe("console yard", () => {
     expect(html).toContain("HTML 4.01");
     expect(html).toContain("/yard-share/posts/p1.txt");
     expect(html).not.toContain("type=\"module\"");
+  });
+
+  it("lists IPv4 LAN URLs and skips loopback", () => {
+    const urls = lanHttpUrls(
+      {
+        lo0: [{ family: "IPv4", address: "127.0.0.1", internal: true }],
+        en0: [{ family: "IPv4", address: "192.168.1.20", internal: false }],
+        utun: [{ family: "IPv6", address: "fe80::1", internal: false }],
+      },
+      24442,
+    );
+    expect(urls).toEqual(["http://192.168.1.20:24442"]);
+    const html = renderConsoleHtml(SAMPLE_CONSOLE_POSTS, urls);
+    expect(html).toContain("http://192.168.1.20:24442/console.html");
+    expect(renderLanTxt(urls)).toContain(
+      "http://192.168.1.20:24442/yard-share/",
+    );
   });
 });

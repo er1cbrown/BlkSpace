@@ -41,7 +41,41 @@ export function renderPostTxt(post: ConsolePost): string {
   return `${post.author} ${when}\n\n${post.body}\n`;
 }
 
-export function renderConsoleHtml(posts: readonly ConsolePost[]): string {
+type NetIface = { family: string | number; address: string; internal?: boolean };
+
+/** IPv4 LAN URLs a PS3 can type. Skips loopback and IPv6. */
+export function lanHttpUrls(
+  ifaces: Record<string, NetIface[] | undefined>,
+  port = 24442,
+): string[] {
+  const urls: string[] = [];
+  for (const list of Object.values(ifaces)) {
+    for (const row of list || []) {
+      const family = String(row.family);
+      if (row.internal) continue;
+      if (family !== "IPv4" && family !== "4") continue;
+      if (!/^\d{1,3}(?:\.\d{1,3}){3}$/.test(row.address)) continue;
+      if (row.address.startsWith("127.")) continue;
+      urls.push(`http://${row.address}:${port}`);
+    }
+  }
+  return [...new Set(urls)].sort();
+}
+
+export function renderLanTxt(urls: readonly string[]): string {
+  return [
+    "BlkSpace LAN",
+    ...urls.map((url) => `${url}/console.html`),
+    ...urls.map((url) => `${url}/yard-share/`),
+    "Phone maps: /maps on a modern browser.",
+    "",
+  ].join("\n");
+}
+
+export function renderConsoleHtml(
+  posts: readonly ConsolePost[],
+  urls: readonly string[] = [],
+): string {
   const rows = posts
     .slice()
     .sort((a, b) => b.at - a.at)
@@ -52,6 +86,15 @@ export function renderConsoleHtml(posts: readonly ConsolePost[]): string {
     </tr>`,
     )
     .join("\n");
+  const lan =
+    urls.length === 0
+      ? "    <p>Open this page from the laptop LAN. Phone maps stay on /maps.</p>"
+      : urls
+          .map(
+            (url) =>
+              `    <p>${escapeHtml(url)}/console.html &nbsp; ${escapeHtml(url)}/yard-share/</p>`,
+          )
+          .join("\n");
   return `<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
 <html>
 <head>
@@ -68,10 +111,11 @@ export function renderConsoleHtml(posts: readonly ConsolePost[]): string {
 <body>
   <h1>BlkSpace console yard</h1>
   <p>PS3 browser: this page. Files: <a href="/yard-share/">/yard-share/</a>. PS2 / Xbox: FTP or SMB the same folder. Maps stay on a phone or laptop.</p>
+${lan}
   <table>
 ${rows}
   </table>
-  <p><a href="/">Full yard (needs a modern browser)</a></p>
+  <p><a href="/lan.txt">lan.txt</a> &nbsp; <a href="/">Full yard (needs a modern browser)</a></p>
 </body>
 </html>
 `;
