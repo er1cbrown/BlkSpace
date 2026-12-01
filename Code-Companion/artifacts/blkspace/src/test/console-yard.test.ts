@@ -172,7 +172,7 @@ describe("console yard", () => {
   it("prints the Pi as the BlkSpace host", () => {
     const sheet = renderPiHostSheet(["http://192.168.1.20:24442"]);
     expect(sheet).toContain("BlkSpace Sabertooth host");
-    expect(sheet).toContain("0.0.0.0:24442");
+    expect(sheet).toContain("BLKSPACE_LAN=1");
     expect(sheet).toContain("http://192.168.1.20:24442/console.html");
     expect(sheet).toContain("box=linux");
   });

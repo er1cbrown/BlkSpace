@@ -61,10 +61,10 @@ XBSX2 / PCSX2 on a **modern** Xbox or PC is “PS2 on a stronger x86 box,” not
 
 ```bash
 cd Code-Companion/artifacts/blkspace
-bun run console:host           # write yard-share + print Pi URLs
-bun run console:host -- --dev  # then Vite :24442 on 0.0.0.0
+bun run console:host           # write yard-share + print host URLs
+bun run console:host -- --dev  # BLKSPACE_LAN=1, Vite :24442 on 0.0.0.0
 bun run console:lan            # stacks sheet
-bun run dev                    # same bind without rewriting share
+bun run dev                    # 127.0.0.1 unless BLKSPACE_LAN=1
 ```
 
 | URL | Who |

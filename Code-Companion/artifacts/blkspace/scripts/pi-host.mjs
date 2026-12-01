@@ -27,7 +27,11 @@ yard.on("exit", (code) => {
   const child = spawn("bun", ["scripts/vite-with-env.mjs", "dev"], {
     cwd: root,
     stdio: "inherit",
-    env: { ...process.env, PORT: String(port) },
+    env: {
+      ...process.env,
+      PORT: String(port),
+      BLKSPACE_LAN: process.env.BLKSPACE_LAN || "1",
+    },
   });
   child.on("exit", (n) => process.exit(n ?? 1));
 });

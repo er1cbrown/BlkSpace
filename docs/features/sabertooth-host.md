@@ -1,6 +1,6 @@
 # Broken Sabertooth PC hosts everything
 
-The house host is the **ASUS Sabertooth** desktop, even if Windows/GPU/display is dead. It runs **Linux x86_64** and BlkSpace (`0.0.0.0:24442`). The Pi is spare. Consoles are clients.
+The house host is the **ASUS Sabertooth** desktop, even if Windows/GPU/display is dead. It runs **Linux x86_64** and BlkSpace. `bun run dev` binds **127.0.0.1**. `bun run console:host -- --dev` sets `BLKSPACE_LAN=1` so Vite listens on **0.0.0.0:24442**. The Pi is spare. Consoles are clients.
 
 ## What “broken” still has to do
 
@@ -28,7 +28,8 @@ Wake-on-LAN / PXE exist on these boards (WfM). Enable in UEFI if you want the bo
 
 ```bash
 bun run console:host           # write yard-share, print this box’s LAN URLs
-bun run console:host -- --dev  # Vite 0.0.0.0:24442
+bun run console:host -- --dev  # sets BLKSPACE_LAN=1, Vite 0.0.0.0:24442
+# homework interpreter: BLKSPACE_HOMEWORK=1 bun run console:host -- --dev
 ```
 
 Clients (pc1–pc5, Pi, PS3/Xbox/PS2 Linux):

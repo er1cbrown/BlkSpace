@@ -102,11 +102,8 @@ export async function webStoreFile(
   // device, so a failed sync must be reported rather than swallowed — otherwise
   // the UI claims a save that never propagated anywhere.
   try {
-    const res = await fetch("/api/portfolio/blob", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(rec),
-    });
+    const { hostedPost } = await import("@/lib/hosted-api");
+    const res = await hostedPost("/api/portfolio/blob", rec);
     if (!res.ok) {
       return { id, synced: false, syncError: `server returned ${res.status}` };
     }

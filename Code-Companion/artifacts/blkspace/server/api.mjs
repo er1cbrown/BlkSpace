@@ -498,8 +498,16 @@ export function createApiHandler(env, { origins, development = false } = {}) {
         );
       }
       if (req.method === "POST" && path === "/api/homework/run") {
-        const parsed = await readJson(req);
-        const result = await runHomeworkCell(parsed.body.lang, parsed.body.source);
+        if (env.BLKSPACE_HOMEWORK !== "1") {
+          throw new HttpError(
+            403,
+            "Homework run is off. Set BLKSPACE_HOMEWORK=1 on this machine.",
+          );
+        }
+        const { raw, body } = await readJson(req);
+        const pubkey = authenticate(req, raw, allowed);
+        limit(`homework:${pubkey}`);
+        const result = await runHomeworkCell(body.lang, body.source);
         return json(res, 200, { output: result });
       }
       if (req.method === "GET" && path === "/api/logos/sword") {
@@ -638,14 +646,20 @@ export function createApiHandler(env, { origins, development = false } = {}) {
         return json(res, 200, await weixnetStatus());
       }
       if (req.method === "GET" && path === "/api/weixnet/outbox") {
+        const pubkey = authenticate(req, "", allowed);
+        limit(`weixnet:${pubkey}`);
         return json(res, 200, await listOutboxFiles());
       }
       if (req.method === "POST" && path === "/api/weixnet/sendme") {
-        const { body } = await readJson(req);
+        const { raw, body } = await readJson(req);
+        const pubkey = authenticate(req, raw, allowed);
+        limit(`weixnet:${pubkey}`);
         return json(res, 200, await shareOutboxFile(body));
       }
       if (req.method === "POST" && path === "/api/weixnet/receive") {
-        const { body } = await readJson(req);
+        const { raw, body } = await readJson(req);
+        const pubkey = authenticate(req, raw, allowed);
+        limit(`weixnet:${pubkey}`);
         return json(res, 200, await receiveTicket(body));
       }
       if (req.method === "GET" && path === "/api/portfolio/hubs") {
@@ -713,7 +727,9 @@ export function createApiHandler(env, { origins, development = false } = {}) {
       if (req.method === "GET" && path === "/api/portfolio/blob")
         return json(res, 200, await portfolio.blob(url.searchParams.get("id")));
       if (req.method === "POST" && path === "/api/portfolio/blob") {
-        const { body } = await readJson(req);
+        const { raw, body } = await readJson(req);
+        const pubkey = authenticate(req, raw, allowed);
+        limit(`blob:${pubkey}`);
         return json(res, 200, await portfolio.saveBlob(body));
       }
       const yardAudio = path.match(

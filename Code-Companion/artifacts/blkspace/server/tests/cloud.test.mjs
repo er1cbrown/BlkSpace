@@ -466,7 +466,7 @@ describe("yard desk on the shared server", () => {
     expect(lobbies.battles[0].title).toBe("Friday lawn battle");
     expect(lobbies.battles[0].hostHandle).toBe("alice");
     expect(lobbies.battles[0].callUrl).toContain("discord.gg");
-    const blob = await fetch(base + "/api/portfolio/blob", {
+    const blobDenied = await fetch(base + "/api/portfolio/blob", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
@@ -476,6 +476,14 @@ describe("yard desk on the shared server", () => {
         size: 12,
         dataUrl: "data:image/jpeg;base64,AAAA",
       }),
+    });
+    expect(blobDenied.status).toBe(401);
+    const blob = await post("/api/portfolio/blob", {
+      id: "web_abcdef1234567890",
+      filename: "jacket.jpg",
+      mime: "image/jpeg",
+      size: 12,
+      dataUrl: "data:image/jpeg;base64,AAAA",
     });
     expect(blob.status).toBe(200);
     const loaded = await (await fetch(base + "/api/portfolio/blob?id=web_abcdef1234567890")).json();
@@ -2289,6 +2297,32 @@ describe("yard video upload", () => {
       mediaBlobs: [`http://127.0.0.1:24442${saved.url}`],
     });
     expect(posted.status).toBe(200);
+  });
+});
+
+describe("LAN write gates", () => {
+  test("homework, weixnet, and blob refuse anonymous callers", async () => {
+    const headers = { "content-type": "application/json" };
+    const homework = await fetch(base + "/api/homework/run", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ lang: "python", source: "print(1)" }),
+    });
+    expect(homework.status).toBe(403);
+    const outbox = await fetch(base + "/api/weixnet/outbox");
+    expect(outbox.status).toBe(401);
+    const sendme = await fetch(base + "/api/weixnet/sendme", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ file: "note.txt" }),
+    });
+    expect(sendme.status).toBe(401);
+    const receive = await fetch(base + "/api/weixnet/receive", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ ticket: "blobticket" }),
+    });
+    expect(receive.status).toBe(401);
   });
 });
 

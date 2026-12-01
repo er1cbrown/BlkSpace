@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { hostedGet, hostedPost } from "@/lib/hosted-api";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -23,7 +24,7 @@ export function SendmeLaneCard({ fileLane }: { fileLane?: string }) {
   const load = useCallback(async () => {
     setListError("");
     try {
-      const res = await fetch("/api/weixnet/outbox");
+      const res = await hostedGet("/api/weixnet/outbox");
       const body = await readJson<{ files?: OutboxFile[]; error?: string }>(
         res,
       );
@@ -44,11 +45,7 @@ export function SendmeLaneCard({ fileLane }: { fileLane?: string }) {
     setBusy(name);
     setNote("");
     try {
-      const res = await fetch("/api/weixnet/sendme", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ file: name }),
-      });
+      const res = await hostedPost("/api/weixnet/sendme", { file: name });
       const body = await readJson<ShareBody>(res);
       if (!res.ok || !body.ticket)
         throw new Error(body.error || "Share did not start.");
@@ -73,11 +70,7 @@ export function SendmeLaneCard({ fileLane }: { fileLane?: string }) {
     setBusy("receive");
     setNote("");
     try {
-      const res = await fetch("/api/weixnet/receive", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ticket: value }),
-      });
+      const res = await hostedPost("/api/weixnet/receive", { ticket: value });
       const body = await readJson<ReceiveBody>(res);
       if (!res.ok) throw new Error(body.error || "Receive did not finish.");
       setNote(

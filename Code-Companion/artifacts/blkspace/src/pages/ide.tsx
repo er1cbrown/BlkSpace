@@ -96,11 +96,8 @@ export default function IdePage() {
     if (!desktop) {
       setRunning(id);
       try {
-        const res = await fetch("/api/homework/run", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ lang, source }),
-        });
+        const { hostedPost } = await import("@/lib/hosted-api");
+        const res = await hostedPost("/api/homework/run", { lang, source });
         const body = await res.json();
         setOutputs((prev) => ({
           ...prev,

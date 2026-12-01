@@ -4,7 +4,10 @@ import { createApiHandler } from "../server/api.mjs";
 /** Same API in development, preview, and the standalone cloud server. */
 export function cloudApiPlugin() {
   function install(server) {
-    const env = loadEnv(server.config.mode, server.config.envDir, "");
+    const env = {
+      ...process.env,
+      ...loadEnv(server.config.mode, server.config.envDir, ""),
+    };
     const api = createApiHandler(env, { development: true });
     server.middlewares.use((req, res, next) => {
       const path = req.url?.split("?")[0];

@@ -424,7 +424,7 @@ export const HOUSE_LINUX = {
     who: "sabertooth",
     box: "linux",
     role: "Broken ASUS Sabertooth PC: headless Linux hosts BlkSpace (:24442), yard-share, lobby, optional Kai",
-    bind: "0.0.0.0:24442",
+    bind: "127.0.0.1:24442 (BLKSPACE_LAN=1 → 0.0.0.0:24442)",
     board: "ASUS Sabertooth (990FX AM3+ or Z77 LGA1155). Realtek RTL8111 gigabit. No iGPU on 990FX.",
   },
   seats: [

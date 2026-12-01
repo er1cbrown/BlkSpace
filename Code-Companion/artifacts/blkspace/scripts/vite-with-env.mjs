@@ -35,11 +35,13 @@ if (fullRelease) {
   delete env.VITE_TIER0_LITE;
 }
 
+const lan = process.env.BLKSPACE_LAN === "1";
+const hostFlag = lan ? "0.0.0.0" : "127.0.0.1";
 const viteArgs =
   mode === "dev"
-    ? ["vite", "--config", "vite.config.ts", "--host", "0.0.0.0"]
+    ? ["vite", "--config", "vite.config.ts", "--host", hostFlag]
     : mode === "preview"
-      ? ["vite", "preview", "--config", "vite.config.ts", "--host", "0.0.0.0"]
+      ? ["vite", "preview", "--config", "vite.config.ts", "--host", hostFlag]
       : ["vite", "build", "--config", "vite.config.ts"];
 
 const child = spawn("bun", ["x", ...viteArgs], {

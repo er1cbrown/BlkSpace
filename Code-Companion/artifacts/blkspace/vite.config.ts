@@ -121,11 +121,14 @@ export default defineConfig({
   server: {
     port,
     strictPort: true,
-    host: "0.0.0.0",
+    host: process.env.BLKSPACE_LAN === "1" ? "0.0.0.0" : "127.0.0.1",
     proxy: {
       "/api": "http://127.0.0.1:3000",
     },
-    allowedHosts: true,
+    allowedHosts:
+      process.env.BLKSPACE_LAN === "1"
+        ? true
+        : ["localhost", "127.0.0.1"],
     fs: {
       strict: true,
     },
@@ -141,7 +144,10 @@ export default defineConfig({
   },
   preview: {
     port,
-    host: "0.0.0.0",
-    allowedHosts: true,
+    host: process.env.BLKSPACE_LAN === "1" ? "0.0.0.0" : "127.0.0.1",
+    allowedHosts:
+      process.env.BLKSPACE_LAN === "1"
+        ? true
+        : ["localhost", "127.0.0.1"],
   },
 });
