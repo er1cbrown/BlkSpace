@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   isSafeSharePath,
   lanHttpUrls,
+  musicSharePaths,
   postsFromRows,
   renderConsoleHtml,
   renderLanTxt,
@@ -27,6 +28,7 @@ describe("console yard", () => {
     expect(files.some((file) => file.path === "console.html")).toBe(true);
     expect(files.some((file) => file.path === "README.txt")).toBe(true);
     expect(files.some((file) => file.path === "posts/p1.txt")).toBe(true);
+    expect(files.some((file) => file.path === "lan.txt")).toBe(true);
     expect(renderPostTxt(SAMPLE_CONSOLE_POSTS[0]!)).toContain("laptop");
   });
 
@@ -70,5 +72,16 @@ describe("console yard", () => {
     expect(renderLanTxt(urls)).toContain(
       "http://192.168.1.20:24442/yard-share/",
     );
+  });
+
+  it("links mp3s from music/ on the console page", () => {
+    expect(musicSharePaths(["music/loop.mp3", "posts/p1.txt", "../x.mp3"])).toEqual([
+      "music/loop.mp3",
+    ]);
+    const html = renderConsoleHtml(SAMPLE_CONSOLE_POSTS, [], [
+      "music/loop.mp3",
+    ]);
+    expect(html).toContain("/yard-share/music/loop.mp3");
+    expect(html).toContain("loop.mp3");
   });
 });

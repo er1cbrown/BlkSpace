@@ -2,10 +2,12 @@
 /** Write public/console.html and yard-share/ for PS2/PS3/Xbox clients. */
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { networkInterfaces } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   SAMPLE_CONSOLE_POSTS,
+  lanHttpUrls,
   postsFromRows,
   yardShareFiles,
 } from "../src/lib/console-yard.ts";
@@ -37,7 +39,10 @@ async function loadPosts() {
   return SAMPLE_CONSOLE_POSTS;
 }
 
-const files = yardShareFiles(await loadPosts());
+const files = yardShareFiles(
+  await loadPosts(),
+  lanHttpUrls(networkInterfaces(), Number(process.env.PORT) || 24442),
+);
 
 for (const file of files) {
   const dest =

@@ -72,9 +72,19 @@ export function renderLanTxt(urls: readonly string[]): string {
   ].join("\n");
 }
 
+export function musicSharePaths(paths: readonly string[]): string[] {
+  return paths.filter(
+    (rel) =>
+      isSafeSharePath(rel) &&
+      rel.startsWith("music/") &&
+      /\.(mp3|ogg)$/i.test(rel),
+  );
+}
+
 export function renderConsoleHtml(
   posts: readonly ConsolePost[],
   urls: readonly string[] = [],
+  music: readonly string[] = [],
 ): string {
   const rows = posts
     .slice()
@@ -95,6 +105,12 @@ export function renderConsoleHtml(
               `    <p>${escapeHtml(url)}/console.html &nbsp; ${escapeHtml(url)}/yard-share/</p>`,
           )
           .join("\n");
+  const tracks = musicSharePaths(music)
+    .map(
+      (rel) =>
+        `    <p><a href="/yard-share/${escapeHtml(rel)}">${escapeHtml(rel.slice("music/".length))}</a></p>`,
+    )
+    .join("\n");
   return `<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
 <html>
 <head>
@@ -112,6 +128,7 @@ export function renderConsoleHtml(
   <h1>BlkSpace console yard</h1>
   <p>PS3 browser: this page. Files: <a href="/yard-share/">/yard-share/</a>. PS2 / Xbox: FTP or SMB the same folder. Maps stay on a phone or laptop.</p>
 ${lan}
+${tracks ? `  <h2>Music</h2>\n${tracks}` : ""}
   <table>
 ${rows}
   </table>
@@ -187,12 +204,16 @@ ${rows || "    <tr><td>Empty. Run bun run console:yard</td></tr>"}
 `;
 }
 
-export function yardShareFiles(posts: readonly ConsolePost[]): {
+export function yardShareFiles(
+  posts: readonly ConsolePost[],
+  urls: readonly string[] = [],
+): {
   path: string;
   body: string;
 }[] {
   const files = [
-    { path: "console.html", body: renderConsoleHtml(posts) },
+    { path: "console.html", body: renderConsoleHtml(posts, urls) },
+    { path: "lan.txt", body: renderLanTxt(urls) },
     {
       path: "README.txt",
       body: [
@@ -200,6 +221,7 @@ export function yardShareFiles(posts: readonly ConsolePost[]): {
         "",
         "Host this folder on the laptop that runs BlkSpace.",
         "PS3: DLNA this folder, or open http://LAPTOP:24442/console.html",
+        ...urls.map((url) => `LAN: ${url}/console.html`),
         "PS2 Slim: SMB/UDPFS or FTP (OPL).",
         "OG Xbox: FTP or shared folder.",
         "Do not expect /maps, Nostr, or Iroh on the consoles.",

@@ -15,7 +15,7 @@ bun run dev
 - HTTP files: `http://LAPTOP:24442/yard-share/` (posts + music, HTML 4 index)
 - Type the IP from `http://LAPTOP:24442/lan.txt` on the PS3 (also printed on `/console.html`)
 - PS2 / Xbox: share `yard-share/` over **SMB** or **FTP**
-- PS3 media: point **DLNA** at `yard-share/` (or play mp3s from `/yard-share/music/`)
+- PS3 media: mp3s in `yard-share/music/` show on `/console.html` and `/yard-share/`; DLNA still works
 
 ## What they get
 

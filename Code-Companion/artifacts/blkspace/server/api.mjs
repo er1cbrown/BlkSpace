@@ -16,6 +16,7 @@ import {
   SAMPLE_CONSOLE_POSTS,
   isSafeSharePath,
   lanHttpUrls,
+  musicSharePaths,
   postsFromRows,
   renderConsoleHtml,
   renderLanTxt,
@@ -248,7 +249,11 @@ export function createApiHandler(env, { origins, development = false } = {}) {
         }
         const port = Number(env.PORT) || 24442;
         const urls = lanHttpUrls(networkInterfaces(), port);
-        const html = renderConsoleHtml(posts, urls);
+        const html = renderConsoleHtml(
+          posts,
+          urls,
+          musicSharePaths(listShareFiles(shareRoot(env))),
+        );
         res.writeHead(200, {
           "content-type": "text/html; charset=utf-8",
           "cache-control": "no-store",

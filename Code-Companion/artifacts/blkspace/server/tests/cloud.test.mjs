@@ -949,6 +949,8 @@ describe("standalone cloud server", () => {
     const share = path.join(dir, "yard-share");
     await mkdir(path.join(share, "posts"), { recursive: true });
     await writeFile(path.join(share, "posts", "p-lan.txt"), "from the laptop\n");
+    await mkdir(path.join(share, "music"), { recursive: true });
+    await writeFile(path.join(share, "music", "loop.mp3"), "ID3");
     const index = await fetch(base + "/yard-share/");
     expect(index.status).toBe(200);
     const listing = await index.text();
@@ -959,6 +961,8 @@ describe("standalone cloud server", () => {
     expect(await file.text()).toContain("from the laptop");
     expect((await fetch(base + "/yard-share/missing.txt")).status).toBe(404);
     expect((await fetch(base + "/yard-share/.hidden")).status).toBe(404);
+    const consolePage = await (await fetch(base + "/console.html")).text();
+    expect(consolePage).toContain("/yard-share/music/loop.mp3");
   });
 
   test("console.html is HTML 4 and includes live posts", async () => {
