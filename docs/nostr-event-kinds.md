@@ -31,6 +31,7 @@
 | 30083 | Pin report | CID, serve count |
 | 30100 | Scripture mix | LogosDecks set metadata |
 | 1030 | Town trending | Aggregated cross-town summary (relay-published) |
+| 30473 | Yard travel report | Waze-style pin: police/camera/crash/hazard/jam, coarse lat/lon, 45 min TTL. No video. |
 
 **Required tags on all BlkSpace events:**
 

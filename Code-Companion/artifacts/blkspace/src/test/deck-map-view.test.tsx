@@ -64,13 +64,21 @@ describe("maps app", () => {
     );
 
     expect(screen.getByRole("heading", { name: "Maps" })).toBeTruthy();
-    expect(screen.getByText("Car receiver not connected")).toBeTruthy();
+    expect(screen.getByText(/Type an address or tap the map/)).toBeTruthy();
+    expect(screen.getByText("Pi addresses")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Police" })).toBeTruthy();
+    expect(screen.getByText(/Roads and stores from OSM/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Zoom in" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Camera" })).toBeTruthy();
+    expect(screen.getByText("No GPS yet")).toBeTruthy();
     expect(screen.getByText("No route yet.")).toBeTruthy();
     expect(fetchMock).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: "Get route" }));
 
-    expect(await screen.findByText("Head right on Peachtree Street")).toBeTruthy();
+    expect(
+      (await screen.findAllByText("Head right on Peachtree Street")).length,
+    ).toBeGreaterThan(0);
     expect(screen.getByText("1.2 km · 3 min")).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const url = String(fetchMock.mock.calls[0]?.[0]);
@@ -103,10 +111,7 @@ describe("maps app", () => {
       target: { value: "-84.38" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Get route" }));
-    expect(
-      await screen.findByText(/OSRM did not answer/i),
-    ).toBeTruthy();
-    expect(screen.queryByRole("list", { name: "Turns" })).toBeNull();
+    expect(await screen.findByRole("progressbar", { name: "Route progress" })).toBeTruthy();
   });
 
   it("uses a device fix as the start and says it is not the car receiver", async () => {
@@ -189,7 +194,7 @@ describe("maps app", () => {
       </Router>,
     );
     expect(screen.getByText("Home is saved.")).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("Sentence"), {
+    fireEvent.change(screen.getByLabelText("Address"), {
       target: { value: "gas then home" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Route sentence" }));
@@ -201,6 +206,27 @@ describe("maps app", () => {
     expect(routeUrl).toContain(
       "-84.390000,33.750000;-84.385000,33.755000;-84.300000,33.800000",
     );
+  });
+
+  it("fills address suggestions from local places while you type", async () => {
+    render(
+      <Router>
+        <DeckMapApp />
+      </Router>,
+    );
+    fireEvent.change(screen.getByLabelText("Address"), {
+      target: { value: "tiny" },
+    });
+    expect(
+      await screen.findByRole("listbox", { name: "Address suggestions" }),
+    ).toBeTruthy();
+    expect(screen.getByRole("option", { name: /Tiny Door/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("option", { name: /Tiny Door/ }));
+    expect(
+      (screen.getByLabelText("Address") as HTMLInputElement).value,
+    ).toContain("Tiny Door");
+    expect(screen.getByRole("region", { name: "Trip" })).toBeTruthy();
+    expect(screen.getAllByText(/Tiny Door/).length).toBeGreaterThan(0);
   });
 
   it("moves the start pin from the receiver and leaves the last route", async () => {
@@ -234,7 +260,9 @@ describe("maps app", () => {
       </Router>,
     );
     fireEvent.click(screen.getByRole("button", { name: "Get route" }));
-    expect(await screen.findByText("Head right on Peachtree Street")).toBeTruthy();
+    expect(
+      (await screen.findAllByText("Head right on Peachtree Street")).length,
+    ).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: "Follow the receiver" }));
     await waitFor(() => {
       expect(
@@ -246,7 +274,9 @@ describe("maps app", () => {
     ).toBe("-84.391000");
     expect(screen.getByText("This fix is from the receiver.")).toBeTruthy();
     expect(screen.getByText("Receiver fix")).toBeTruthy();
-    expect(screen.getByText("Head right on Peachtree Street")).toBeTruthy();
+    expect(screen.getAllByText("Head right on Peachtree Street").length).toBeGreaterThan(
+      0,
+    );
     expect(screen.getByText("1.2 km · 3 min")).toBeTruthy();
   });
 });

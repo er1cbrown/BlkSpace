@@ -40,6 +40,29 @@ export function parseReceiverFix(body: unknown): ReceiverFix {
   return { ok: true, point: { lat, lon } };
 }
 
+export async function readDevicePoint(
+  geo: Pick<Geolocation, "getCurrentPosition"> | null | undefined = typeof navigator === "undefined"
+    ? null
+    : navigator.geolocation,
+): Promise<LonLat | null> {
+  if (!geo?.getCurrentPosition) return null;
+  const fix = new Promise<LonLat | null>((resolve) => {
+    geo.getCurrentPosition(
+      (position) =>
+        resolve({
+          lat: position.coords.latitude,
+          lon: position.coords.longitude,
+        }),
+      () => resolve(null),
+      { enableHighAccuracy: true, timeout: 4000, maximumAge: 20000 },
+    );
+  });
+  const timeout = new Promise<null>((resolve) => {
+    setTimeout(() => resolve(null), 4500);
+  });
+  return await Promise.race([fix, timeout]);
+}
+
 export async function fetchReceiverFix(
   url: string,
   fetchImpl: FetchLike = fetch,

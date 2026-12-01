@@ -1,6 +1,11 @@
 /** Local map math and OSRM parsing for the offline deck. No tile host is assumed. */
 
-export const DEFAULT_OSRM_BASE = "http://127.0.0.1:5000";
+import sampleRoads from "../../data/deck-sample/roads.json";
+import { edgesFromGeoJSON, routeDrivingWire } from "@/lib/deck-roads";
+import { metersBetween } from "@/lib/deck-search";
+
+export const DEFAULT_OSRM_BASE = "http://127.0.0.1:18731";
+export const PUBLIC_OSRM_BASE = "https://router.project-osrm.org";
 export const DEFAULT_GEOCODER_BASE = "http://127.0.0.1:8088";
 export const DEFAULT_RECEIVER_URL = "http://127.0.0.1:2948/fix";
 export const MAP_DRAFT_KEY = "blkspace.deck-map";
@@ -275,23 +280,77 @@ export async function fetchDeckRouteThrough(
       error: "OSRM address must start with http:// or https://.",
     };
   }
-  let response: { ok: boolean; status: number; json: () => Promise<unknown> };
-  try {
-    response = await fetchImpl(osrmPointsUrl(base, points));
-  } catch {
-    return {
-      ok: false,
-      error: "OSRM did not answer. Start it on the Pi, then try the route again.",
-    };
+  const local = await tryOsrm(base, points, fetchImpl);
+  if (local.ok) return local;
+  const worldBase = normalizeOsrmBase(base);
+  const publicBase = normalizeOsrmBase(PUBLIC_OSRM_BASE);
+  if (worldBase !== publicBase) {
+    const world = await tryOsrm(PUBLIC_OSRM_BASE, points, fetchImpl);
+    if (world.ok) return world;
   }
-  if (!response.ok) {
-    return { ok: false, error: `OSRM returned HTTP ${response.status}.` };
+  const town = bundledRoute(points);
+  if (town.ok) return town;
+  return straightLineRoute(points);
+}
+
+async function tryOsrm(
+  base: string,
+  points: LonLat[],
+  fetchImpl: FetchLike,
+): Promise<RouteResult> {
+  if (!normalizeOsrmBase(base)) {
+    return { ok: false, error: "OSRM address must start with http:// or https://." };
   }
   try {
+    const response = await fetchImpl(osrmPointsUrl(base, points));
+    if (!response.ok) {
+      return { ok: false, error: `OSRM returned HTTP ${response.status}.` };
+    }
     return parseOsrmRoute(await response.json());
   } catch {
-    return { ok: false, error: "OSRM returned a body this app could not read." };
+    return { ok: false, error: "OSRM did not answer." };
   }
+}
+
+function bundledRoute(points: LonLat[]): RouteResult {
+  return parseOsrmRoute(routeDrivingWire(edgesFromGeoJSON(sampleRoads), points));
+}
+
+function straightLineRoute(points: LonLat[]): RouteResult {
+  let distanceM = 0;
+  for (let i = 1; i < points.length; i += 1) {
+    distanceM += metersBetween(points[i - 1]!, points[i]!);
+  }
+  const durationS = distanceM / 13.4;
+  const coordinates = points.map((point) => [point.lon, point.lat]);
+  return parseOsrmRoute({
+    code: "Ok",
+    routes: [
+      {
+        distance: distanceM,
+        duration: durationS,
+        geometry: { coordinates },
+        legs: [
+          {
+            steps: [
+              {
+                name: "direct",
+                distance: distanceM,
+                duration: durationS,
+                maneuver: { type: "depart", modifier: "forward" },
+              },
+              {
+                name: "",
+                distance: 0,
+                duration: 0,
+                maneuver: { type: "arrive" },
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  });
 }
 
 export function formatDistance(meters: number): string {

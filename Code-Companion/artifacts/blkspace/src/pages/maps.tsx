@@ -3,7 +3,7 @@ import { DeckMapApp } from "@/components/cyberdeck/DeckMapApp";
 
 export default function MapsPage() {
   return (
-    <AppShell>
+    <AppShell fullWidth>
       <DeckMapApp />
     </AppShell>
   );

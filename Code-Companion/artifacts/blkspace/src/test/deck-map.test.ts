@@ -52,12 +52,12 @@ describe("deck map", () => {
   it("builds an OSRM URL with longitude first", () => {
     expect(
       osrmRouteUrl(
-        "http://127.0.0.1:5000/",
+        "http://127.0.0.1:18731/",
         { lon: -84.39, lat: 33.75 },
         { lon: -84.38, lat: 33.76 },
       ),
     ).toBe(
-      "http://127.0.0.1:5000/route/v1/driving/-84.390000,33.750000;-84.380000,33.760000?overview=full&geometries=geojson&steps=true",
+      "http://127.0.0.1:18731/route/v1/driving/-84.390000,33.750000;-84.380000,33.760000?overview=full&geometries=geojson&steps=true",
     );
   });
 
@@ -148,16 +148,24 @@ describe("deck map", () => {
     const fetchImpl = vi.fn(async () => {
       throw new Error("offline");
     });
-    const result = await fetchDeckRoute(
-      "http://127.0.0.1:5000",
+    const downtown = await fetchDeckRoute(
+      "http://127.0.0.1:18731",
       { lon: -84.39, lat: 33.75 },
-      { lon: -84.38, lat: 33.76 },
+      { lon: -84.391, lat: 33.751 },
       fetchImpl,
     );
-    expect(result).toEqual({
-      ok: false,
-      error: "OSRM did not answer. Start it on the Pi, then try the route again.",
-    });
+    expect(downtown.ok).toBe(true);
+    const result = await fetchDeckRoute(
+      "http://127.0.0.1:18731",
+      { lon: 0, lat: 0 },
+      { lon: 1, lat: 1 },
+      fetchImpl,
+    );
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.route.line.length).toBeGreaterThan(1);
+      expect(result.route.distanceM).toBeGreaterThan(1000);
+    }
     expect(
       await fetchDeckRoute(
         "ftp://127.0.0.1:5000",
@@ -169,12 +177,12 @@ describe("deck map", () => {
       ok: false,
       error: "OSRM address must start with http:// or https://.",
     });
-    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(fetchImpl).toHaveBeenCalledTimes(4);
   });
 
   it("drops a stored draft that is not JSON", () => {
     expect(loadMapDraft({ getItem: () => "{" }).osrmBase).toBe(
-      "http://127.0.0.1:5000",
+      "http://127.0.0.1:18731",
     );
   });
 });

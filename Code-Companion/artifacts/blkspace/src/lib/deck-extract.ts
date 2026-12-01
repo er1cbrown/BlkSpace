@@ -76,10 +76,29 @@ function fuelName(tags: Record<string, string>): string {
   return raw(tags, "name") || raw(tags, "brand") || "Fuel";
 }
 
+function cameraName(tags: Record<string, string>): string {
+  return raw(tags, "name") || raw(tags, "operator") || "Street camera";
+}
+
+function isCamera(tags: Record<string, string>): boolean {
+  if (lower(tags, "man_made") === "surveillance") return true;
+  if (lower(tags, "highway") === "speed_camera") return true;
+  if (lower(tags, "amenity") === "speed_camera") return true;
+  return false;
+}
+
 function poiFromNode(node: NodeRec): DeckPoi | null {
   if (!inRange(node.lat, node.lon)) return null;
   if (lower(node.tags, "amenity") === "fuel") {
     return { name: fuelName(node.tags), lat: node.lat, lon: node.lon, kind: "fuel" };
+  }
+  if (isCamera(node.tags)) {
+    return {
+      name: cameraName(node.tags),
+      lat: node.lat,
+      lon: node.lon,
+      kind: "camera",
+    };
   }
   const name = raw(node.tags, "name");
   if (!name) return null;

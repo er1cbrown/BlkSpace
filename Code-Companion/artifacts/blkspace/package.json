@@ -142,6 +142,7 @@
     "@tauri-apps/api": "^2.11.0",
     "bip39": "^3.1.0",
     "hls.js": "^1.7.4",
+    "maplibre-gl": "^6.20.0",
     "nostr-tools": "^2.23.5"
   }
 }

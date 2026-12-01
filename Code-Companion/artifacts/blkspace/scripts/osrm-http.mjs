@@ -15,7 +15,7 @@ import { spawn } from "node:child_process";
 import { edgesFromGeoJSON, routeDrivingWire } from "../src/lib/deck-roads.ts";
 
 const host = process.env.OSRM_HOST || "0.0.0.0";
-const port = Number(process.env.OSRM_PORT || 5000);
+const port = Number(process.env.OSRM_PORT || 18731);
 const bin = process.env.OSRM_BIN || "";
 const official = process.env.OSRM_FILE || "";
 

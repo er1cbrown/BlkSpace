@@ -14,6 +14,7 @@ export type PoiHit = {
 };
 
 const FUEL = new Set(["gas", "fuel", "petrol", "gas station"]);
+const CAMERA = new Set(["camera", "cameras", "flock", "alpr", "speed camera"]);
 
 export function metersBetween(
   a: { lat: number; lon: number },
@@ -57,6 +58,10 @@ function isFuel(kind: string): boolean {
   return kind === "fuel" || kind === "gas" || kind === "gas station";
 }
 
+function isCamera(kind: string): boolean {
+  return kind === "camera" || kind === "surveillance" || kind === "speed_camera";
+}
+
 export function searchPois(
   pois: readonly Poi[],
   query: { q: string; near: { lat: number; lon: number } | null; limit: number },
@@ -66,7 +71,9 @@ export function searchPois(
   const limit = Math.min(10, Math.max(1, query.limit || 1));
   const pool = FUEL.has(q)
     ? pois.filter((poi) => isFuel(poi.kind))
-    : pois.filter((poi) => poi.name.toLowerCase().includes(q));
+    : CAMERA.has(q)
+      ? pois.filter((poi) => isCamera(poi.kind))
+      : pois.filter((poi) => poi.name.toLowerCase().includes(q));
   const ranked = [...pool].sort((a, b) => {
     if (!query.near) return a.name.localeCompare(b.name);
     return metersBetween(query.near, a) - metersBetween(query.near, b);

@@ -118,5 +118,23 @@
     "lat": 33.7529784,
     "lon": -84.3906015,
     "kind": "place"
+  },
+  {
+    "name": "Shell",
+    "lat": 33.7504,
+    "lon": -84.3892,
+    "kind": "fuel"
+  },
+  {
+    "name": "Street camera · MLK",
+    "lat": 33.7493,
+    "lon": -84.3872,
+    "kind": "camera"
+  },
+  {
+    "name": "Street camera · Washington",
+    "lat": 33.7513,
+    "lon": -84.3875,
+    "kind": "camera"
   }
 ]
