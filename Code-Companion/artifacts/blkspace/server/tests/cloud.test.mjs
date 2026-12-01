@@ -989,6 +989,19 @@ describe("standalone cloud server", () => {
     expect(await lan.text()).toContain("BlkSpace LAN");
   });
 
+  test("console.html GET form lists a LAN lobby seat", async () => {
+    const page = await fetch(
+      base + "/console.html?who=eric&game=COD%204&box=ps3",
+    );
+    expect(page.status).toBe(200);
+    const html = await page.text();
+    expect(html).toContain("eric");
+    expect(html).toContain("COD 4");
+    expect(html).toContain("does not host or stream");
+    const lan = await (await fetch(base + "/lan.txt")).text();
+    expect(lan).toContain("eric ps3 COD 4");
+  });
+
   test("a signed post from one identity is visible to independent readers", async () => {
     const r = await post("/api/portfolio/post", {
       id: 1001,

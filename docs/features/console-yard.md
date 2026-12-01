@@ -46,6 +46,10 @@ CONSOLE_YARD_SQLITE=./data/yard.sqlite bun run console:yard
 
 Drop your own mp3s in `yard-share/music/`. Do not commit dumps.
 
+## LAN lobby
+
+On `/console.html` type your name, box (`ps3` / `ps2` / `xbox` / `linux` / `pc`), and a System Link title you own. That list is a **sign-in sheet** on the Pi. It expires in 45 minutes. It does **not** host, stream, or bridge the match. Start the game’s own LAN mode on the same switch.
+
 ## XLink / System Link
 
-Same Ethernet switch as the laptop is enough for **game** LAN (XLink Kai, PS2 System Link, OG Xbox). That traffic is not a BlkSpace identity, Nostr pubkey, or mesh hop. Keep it on the LAN.
+Same Ethernet switch as the Pi is enough for **game** LAN (XLink Kai, PS2/PS3 System Link, OG Xbox). That traffic is not a BlkSpace identity, Nostr pubkey, or mesh hop. Keep it on the LAN. The Pi Linux box plays Linux games on HDMI; it does not join as a PS3.

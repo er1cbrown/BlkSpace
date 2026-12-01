@@ -62,12 +62,17 @@ export function lanHttpUrls(
   return [...new Set(urls)].sort();
 }
 
-export function renderLanTxt(urls: readonly string[]): string {
+export function renderLanTxt(
+  urls: readonly string[],
+  seats: readonly LobbySeat[] = [],
+): string {
   return [
     "BlkSpace LAN",
     ...urls.map((url) => `${url}/console.html`),
     ...urls.map((url) => `${url}/yard-share/`),
     "Phone maps: /maps on a modern browser.",
+    "Lobby (System Link stays in the game):",
+    ...seats.map((seat) => `${seat.who} ${seat.box} ${seat.game}`),
     "",
   ].join("\n");
 }
@@ -81,10 +86,40 @@ export function musicSharePaths(paths: readonly string[]): string[] {
   );
 }
 
+export type LobbySeat = {
+  who: string;
+  game: string;
+  box: string;
+  at: number;
+};
+
+export const LOBBY_BOXES = ["ps3", "ps2", "xbox", "linux", "pc"] as const;
+
+export function parseLobbySeat(
+  input: Record<string, string | null | undefined>,
+  at = Date.now(),
+): LobbySeat | null {
+  const who = String(input.who || "")
+    .trim()
+    .replace(/^@/, "")
+    .slice(0, 20);
+  const game = String(input.game || "")
+    .trim()
+    .slice(0, 40);
+  const box = String(input.box || "ps3")
+    .trim()
+    .toLowerCase();
+  if (!/^[A-Za-z0-9_]{1,20}$/.test(who)) return null;
+  if (!/^[A-Za-z0-9][A-Za-z0-9 :._-]{0,39}$/.test(game)) return null;
+  if (!LOBBY_BOXES.includes(box as (typeof LOBBY_BOXES)[number])) return null;
+  return { who, game, box, at };
+}
+
 export function renderConsoleHtml(
   posts: readonly ConsolePost[],
   urls: readonly string[] = [],
   music: readonly string[] = [],
+  seats: readonly LobbySeat[] = [],
 ): string {
   const rows = posts
     .slice()
@@ -111,6 +146,17 @@ export function renderConsoleHtml(
         `    <p><a href="/yard-share/${escapeHtml(rel)}">${escapeHtml(rel.slice("music/".length))}</a></p>`,
     )
     .join("\n");
+  const lobbyRows = seats
+    .slice()
+    .sort((a, b) => b.at - a.at)
+    .map(
+      (seat) => `    <tr>
+      <td>${escapeHtml(seat.who)}</td>
+      <td>${escapeHtml(seat.box)}</td>
+      <td>${escapeHtml(seat.game)}</td>
+    </tr>`,
+    )
+    .join("\n");
   return `<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
 <html>
 <head>
@@ -122,13 +168,36 @@ export function renderConsoleHtml(
     table { width: 100%; border-collapse: collapse; }
     td { border-bottom: 1px solid #333; padding: 8px; }
     a { color: #38bdf8; }
+    h2 { font-size: 16px; color: #fdba74; }
+    input, select { background: #222; color: #eee; border: 1px solid #555; }
   </style>
 </head>
 <body>
   <h1>BlkSpace console yard</h1>
   <p>PS3 browser: this page. Files: <a href="/yard-share/">/yard-share/</a>. PS2 / Xbox: FTP or SMB the same folder. Maps stay on a phone or laptop.</p>
+  <p>This page is a lobby. System Link / XLink still runs in the game. BlkSpace does not host or stream the match.</p>
 ${lan}
+  <h2>On the switch</h2>
+  <form action="/console.html" method="get">
+    <p>
+      Name <input type="text" name="who" size="12" maxlength="20">
+      Game <input type="text" name="game" size="18" maxlength="40">
+      <select name="box">
+        <option value="ps3">ps3</option>
+        <option value="ps2">ps2</option>
+        <option value="xbox">xbox</option>
+        <option value="linux">linux (Pi)</option>
+        <option value="pc">pc</option>
+      </select>
+      <input type="submit" value="On the switch">
+    </p>
+  </form>
+  <table>
+    <tr><td><b>who</b></td><td><b>box</b></td><td><b>game</b></td></tr>
+${lobbyRows || "    <tr><td colspan=\"3\">Nobody listed. Type a System Link title you own.</td></tr>"}
+  </table>
 ${tracks ? `  <h2>Music</h2>\n${tracks}` : ""}
+  <h2>Yard posts</h2>
   <table>
 ${rows}
   </table>

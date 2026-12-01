@@ -11,6 +11,7 @@ import { createYards } from "./yards.mjs";
 import { createYardDesk } from "./yard-desk.mjs";
 import { createYardLive } from "./yard-live.mjs";
 import { createRtmpIngest } from "./rtmp-ingest.mjs";
+import { createConsoleLobby } from "./console-lobby.mjs";
 import { createPortfolio } from "./portfolio.mjs";
 import {
   SAMPLE_CONSOLE_POSTS,
@@ -204,6 +205,7 @@ export function createApiHandler(env, { origins, development = false } = {}) {
   const desk = createYardDesk(env);
   const live = createYardLive();
   const rtmp = createRtmpIngest();
+  const lobby = createConsoleLobby();
   const configuredLimit = Number(env.WRITE_LIMIT);
   const limit = createWriteLimiter(
     Number.isInteger(configuredLimit) && configuredLimit > 0
@@ -249,10 +251,16 @@ export function createApiHandler(env, { origins, development = false } = {}) {
         }
         const port = Number(env.PORT) || 24442;
         const urls = lanHttpUrls(networkInterfaces(), port);
+        lobby.checkIn({
+          who: url.searchParams.get("who"),
+          game: url.searchParams.get("game"),
+          box: url.searchParams.get("box"),
+        });
         const html = renderConsoleHtml(
           posts,
           urls,
           musicSharePaths(listShareFiles(shareRoot(env))),
+          lobby.list(),
         );
         res.writeHead(200, {
           "content-type": "text/html; charset=utf-8",
@@ -264,7 +272,10 @@ export function createApiHandler(env, { origins, development = false } = {}) {
 
       if (req.method === "GET" && path === "/lan.txt") {
         const port = Number(env.PORT) || 24442;
-        const body = renderLanTxt(lanHttpUrls(networkInterfaces(), port));
+        const body = renderLanTxt(
+          lanHttpUrls(networkInterfaces(), port),
+          lobby.list(),
+        );
         res.writeHead(200, {
           "content-type": "text/plain; charset=utf-8",
           "cache-control": "no-store",

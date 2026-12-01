@@ -3,6 +3,7 @@ import {
   isSafeSharePath,
   lanHttpUrls,
   musicSharePaths,
+  parseLobbySeat,
   postsFromRows,
   renderConsoleHtml,
   renderLanTxt,
@@ -83,5 +84,22 @@ describe("console yard", () => {
     ]);
     expect(html).toContain("/yard-share/music/loop.mp3");
     expect(html).toContain("loop.mp3");
+  });
+
+  it("parses a System Link lobby seat for HTML 4 forms", () => {
+    expect(parseLobbySeat({ who: "eric", game: "COD 4", box: "ps3" })).toMatchObject(
+      { who: "eric", game: "COD 4", box: "ps3" },
+    );
+    expect(parseLobbySeat({ who: "nope!", game: "x", box: "ps3" })).toBeNull();
+    const html = renderConsoleHtml(
+      SAMPLE_CONSOLE_POSTS,
+      [],
+      [],
+      [{ who: "eric", game: "COD 4", box: "ps3", at: 1 }],
+    );
+    expect(html).toContain("On the switch");
+    expect(html).toContain("COD 4");
+    expect(html).toContain('method="get"');
+    expect(html).toContain("does not host or stream");
   });
 });
