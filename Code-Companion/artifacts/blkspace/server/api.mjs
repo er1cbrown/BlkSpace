@@ -20,6 +20,7 @@ import {
   musicSharePaths,
   postsFromRows,
   renderConsoleHtml,
+  renderLanJson,
   renderLanTxt,
   renderShareIndex,
 } from "../src/lib/console-yard.ts";
@@ -205,7 +206,11 @@ export function createApiHandler(env, { origins, development = false } = {}) {
   const desk = createYardDesk(env);
   const live = createYardLive();
   const rtmp = createRtmpIngest();
-  const lobby = createConsoleLobby();
+  const lobby = createConsoleLobby({
+    file:
+      env.CONSOLE_LOBBY_FILE ||
+      nodePath.join(shareRoot(env), "lobby.json"),
+  });
   const configuredLimit = Number(env.WRITE_LIMIT);
   const limit = createWriteLimiter(
     Number.isInteger(configuredLimit) && configuredLimit > 0
@@ -251,22 +256,45 @@ export function createApiHandler(env, { origins, development = false } = {}) {
         }
         const port = Number(env.PORT) || 24442;
         const urls = lanHttpUrls(networkInterfaces(), port);
-        lobby.checkIn({
-          who: url.searchParams.get("who"),
-          game: url.searchParams.get("game"),
-          box: url.searchParams.get("box"),
-        });
+        if (url.searchParams.get("leave") === "1") {
+          lobby.leave({
+            who: url.searchParams.get("who"),
+            box: url.searchParams.get("box"),
+          });
+        } else {
+          lobby.checkIn({
+            who: url.searchParams.get("who"),
+            game: url.searchParams.get("game"),
+            box: url.searchParams.get("box"),
+            via: url.searchParams.get("via"),
+          });
+        }
         const html = renderConsoleHtml(
           posts,
           urls,
           musicSharePaths(listShareFiles(shareRoot(env))),
           lobby.list(),
+          url.searchParams.get("plain") === "1",
         );
         res.writeHead(200, {
           "content-type": "text/html; charset=utf-8",
           "cache-control": "no-store",
         });
         res.end(html);
+        return;
+      }
+
+      if (req.method === "GET" && path === "/lan.json") {
+        const port = Number(env.PORT) || 24442;
+        const body = renderLanJson(
+          lanHttpUrls(networkInterfaces(), port),
+          lobby.list(),
+        );
+        res.writeHead(200, {
+          "content-type": "application/json; charset=utf-8",
+          "cache-control": "no-store",
+        });
+        res.end(body);
         return;
       }
 

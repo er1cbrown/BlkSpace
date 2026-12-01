@@ -1,0 +1,25 @@
+BlkSpace LAN
+http://10.0.0.96:24442/console.html
+http://10.0.0.96:24442/yard-share/
+Phone maps: /maps on a modern browser.
+Lobby (System Link stays in the game):
+Linux on a softmodded box:
+ps3 PS3 OtherOS / Petitboot https://consolemods.org/wiki/PS3:OtherOS
+xbox OG Xbox Linux (Cromwell) https://github.com/XboxDev/cromwell
+ps2 PS2 Slim Linux (frno7 5.4) https://github.com/frno7/linux/wiki/PlayStation-2-Linux-hardware-model-compatibility
+linux Pi / PC Linux (house host) https://www.raspberrypi.com
+10 moves (GameOS vs Linux):
+1. Open the lobby | gameos: PS3 browser /console.html. Xbox LinksBoks ?plain=1. Phone if the box has no browser. | linux: Same URL in lynx/curl. Seat box=linux.
+2. FTP / SMB yard-share | gameos: PS3 webMAN FTP. PS2 wLaunchELF/OPL SMB. Xbox FTP. Music in music/. | linux: mount cifs or ftp the Pi. Same folder.
+3. GET check-in | gameos: HTML form or ps2-yard-ping.elf / nxdk XBE. who=weix box=ps2|xbox|ps3 | linux: linux-yard-ping compiled on Cell/i686/R5900. box=linux
+4. Same-family System Link | gameos: PS2+PS2, Xbox+Xbox, PSP+PSP. Start LAN in the game you own. | linux: Off. Reboot GameOS/BIOS first.
+5. XLink Kai | gameos: Console is a normal LAN client. Run Kai on the Pi. | linux: Kai still on the Pi. Linux session is not a System Link peer.
+6. Insignia | gameos: OG Xbox only, GameOS, DNS they publish. Register at insignia.live. | linux: Off. Cromwell does not load Xbox Live titles.
+7. Your discs on the Pi share | gameos: OPL SMB (PS2). Do not put ISOs in git. | linux: PS2 Linux is not OPL. Stay in GameOS for discs.
+8. New homebrew | gameos: ps2dev ELF, nxdk XBE. New software, not retail converters. | linux: POSIX C on that CPU. Same GET as yardPingPath.
+9. Linux night | gameos: N/A. Boot OtherOS / Xromwell / vmlinuz.elf with tools you have. | linux: SSH, curl, compile. 32 MB PS2 / 64 MB Xbox / 256 MB PS3.
+10. Pi as another box | gameos: PCSX2 / xemu / PPSSPP join the same family only. | linux: Pi already is Linux. It hosts :24442. It is not an Xbox↔PS2 translator.
+Cannot:
+- Play Halo on a PS2 or on PS3 Linux
+- Translate Xbox ↔ PS2
+- Replace Kai / Insignia / System Link

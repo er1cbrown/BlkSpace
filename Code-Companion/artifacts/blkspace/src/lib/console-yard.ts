@@ -72,9 +72,55 @@ export function renderLanTxt(
     ...urls.map((url) => `${url}/yard-share/`),
     "Phone maps: /maps on a modern browser.",
     "Lobby (System Link stays in the game):",
-    ...seats.map((seat) => `${seat.who} ${seat.box} ${seat.game}`),
+    ...seats.map(
+      (seat) => `${seat.who} ${seat.box} ${seat.via || "lan"} ${seat.game}`,
+    ),
+    "Linux on a softmodded box:",
+    ...LINUX_ON_BOX.map((row) => `${row.box} ${row.name} ${row.href}`),
+    "10 moves (GameOS vs Linux):",
+    ...YARD_MOVES.map(
+      (row) => `${row.n}. ${row.name} | gameos: ${row.gameos} | linux: ${row.linux}`,
+    ),
+    "Cannot:",
+    ...LAN_CANNOT.map((row) => `- ${row.ask}`),
     "",
   ].join("\n");
+}
+
+export function renderLanJson(
+  urls: readonly string[],
+  seats: readonly LobbySeat[] = [],
+): string {
+  return `${JSON.stringify(
+    {
+      urls,
+      seats,
+      stacks: LAN_STACKS.map((stack) => ({
+        name: stack.name,
+        href: stack.href,
+      })),
+      ping: "/console.html?who=NAME&game=GAME&box=linux&via=lan",
+      linux: LINUX_ON_BOX.map((row) => ({
+        box: row.box,
+        name: row.name,
+        href: row.href,
+        cpu: row.cpu,
+        ram: row.ram,
+        boot: row.boot,
+        net: row.net,
+        ping: row.ping,
+      })),
+      cannot: LAN_CANNOT.map((row) => ({ ask: row.ask, why: row.why })),
+      moves: YARD_MOVES.map((row) => ({
+        n: row.n,
+        name: row.name,
+        gameos: row.gameos,
+        linux: row.linux,
+      })),
+    },
+    null,
+    2,
+  )}\n`;
 }
 
 export function musicSharePaths(paths: readonly string[]): string[] {
@@ -90,10 +136,215 @@ export type LobbySeat = {
   who: string;
   game: string;
   box: string;
+  via: string;
   at: number;
 };
 
-export const LOBBY_BOXES = ["ps3", "ps2", "xbox", "linux", "pc"] as const;
+export const LOBBY_BOXES = [
+  "ps3",
+  "ps2",
+  "xbox",
+  "psp",
+  "linux",
+  "pc",
+] as const;
+export const LOBBY_VIAS = ["lan", "xlink", "couch"] as const;
+
+/** Outside stacks we can point at. BlkSpace does not reimplement them. */
+export const LAN_STACKS: {
+  name: string;
+  href: string;
+  run: string;
+}[] = [
+  {
+    name: "XLink Kai",
+    href: "https://www.teamxlink.co.uk",
+    run: "Pi client. Same-family System Link / PSP ad-hoc over LAN or internet. Not OSS.",
+  },
+  {
+    name: "XBSlink",
+    href: "https://github.com/seuffert/XBSlink",
+    run: "OSS System Link proxy (pcap). PS2/PS3/360 LAN packets. Last release ~2016.",
+  },
+  {
+    name: "xlink-pi",
+    href: "https://github.com/src-dev/xlink-pi",
+    run: "Pi Wi-Fi bridge + Kai for OG Xbox. Same job as this Pi.",
+  },
+  {
+    name: "Insignia",
+    href: "https://insignia.live",
+    run: "OG Xbox Live revival. Xbox only. Register the console; we do not host Live.",
+  },
+  {
+    name: "OpenSpy",
+    href: "https://openspy.net",
+    run: "OSS GameSpy clone. Games that already spoke GameSpy (mostly PC; some consoles).",
+  },
+  {
+    name: "nxdk",
+    href: "https://github.com/XboxDev/nxdk",
+    run: "OSS Xbox homebrew SDK (sockets). New games, not Halo-on-PS2.",
+  },
+  {
+    name: "ps2dev",
+    href: "https://github.com/ps2dev/ps2sdk",
+    run: "OSS PS2 homebrew SDK. Same: new games, not Xbox discs.",
+  },
+];
+
+/** Linux after the box is already softmodded. We ship a POSIX ping, not a jailbreak. */
+export const LINUX_ON_BOX: {
+  box: string;
+  name: string;
+  href: string;
+  cpu: string;
+  ram: string;
+  boot: string;
+  net: string;
+  ping: string;
+  games: string;
+  run: string;
+}[] = [
+  {
+    box: "ps3",
+    name: "PS3 OtherOS / Petitboot",
+    href: "https://consolemods.org/wiki/PS3:OtherOS",
+    cpu: "Cell 3.2 GHz, PPE + SPEs, ppc64",
+    ram: "256 MB XDR for Linux (RSX 256 MB is not system RAM)",
+    boot: "CFW you already have (Rebug/Evilnat OtherOS++). Fat always. Slim CECH-20xx/21xx always CFW; CECH-25xx only if minver ≤3.56; CECH-30xx/super-slim need extra hardware (qCFW), not this yard.",
+    net: "Built-in Ethernet. Internal Wi-Fi needs Jupiter driver (ported to Linux 6.7). curl/wget exist on Debian.",
+    ping: "Native cc on the PS3, or curl the GET. box=linux",
+    games: "Retail PS3 stays in GameOS. OtherOS does not load games.",
+    run: "2024–2026: Debian 6.4–6.7 on slim (e.g. CECH-2503). Dual-boot Petitboot. Compile linux-yard-ping on Cell.",
+  },
+  {
+    box: "xbox",
+    name: "OG Xbox Linux (Cromwell)",
+    href: "https://github.com/XboxDev/cromwell",
+    cpu: "Intel Celeron / PIII 733 MHz i686",
+    ram: "64 MB stock (128 MB helps; stock swaps hard)",
+    boot: "Xromwell.xbe from a BIOS that already runs unsigned XBEs, or Cromwell on a modchip (keeps MS BIOS). TSOP-only Cromwell cannot load Xbox games.",
+    net: "Built-in 10/100 (nvnet). POSIX sockets. Distros: historic Xebian/Gentoox; Cromwell still built 2025.",
+    ping: "Native cc on the Xbox i686, or a 32-bit i686 cross build. box=linux",
+    games: "Cromwell does not load Xbox games. Keep MS BIOS / XBE path for System Link / Insignia.",
+    run: "Closest to a PC. 1.6 video silicon is picky. Linux session is a 2001 desktop, not Halo.",
+  },
+  {
+    box: "ps2",
+    name: "PS2 Slim Linux (frno7 5.4)",
+    href: "https://github.com/frno7/linux/wiki/PlayStation-2-Linux-hardware-model-compatibility",
+    cpu: "Emotion Engine R5900 ~295–299 MHz, mips o32",
+    ram: "32 MB",
+    boot: "Official Sony kit is fat + HDD bay only. Slim: rename vmlinuz to .elf and launch from wLaunchELF/USB. Tested SCPH-70003/04, 75004, 77004, 90001.",
+    net: "On-board Ethernet driver is not in the 5.4 kernel yet (issue #19). Use a USB Ethernet dongle (e.g. AX88179) or USB Wi-Fi. Then Dropbear SSH / busybox wget.",
+    ping: "Cross mipsr5900el or cc on the box. 32 MB: keep the binary tiny. box=linux. ELF homebrew is easier than a full distro.",
+    games: "Linux is not OPL. Boot GameOS + OPL/SMB for discs you own.",
+    run: "WIP kernel. Gentoo live USB exists. 10–20 s before video. Not a browser/desktop.",
+  },
+  {
+    box: "linux",
+    name: "Pi / PC Linux (house host)",
+    href: "https://www.raspberrypi.com",
+    cpu: "ARM/x86_64",
+    ram: "enough",
+    boot: "Normal Linux. Hosts :24442.",
+    net: "This switch. SMB/FTP/Kai.",
+    ping: "make -C homebrew/linux-yard-ping host",
+    games: "PCSX2 / xemu / PPSSPP as same-family LAN peers only.",
+    run: "Host BlkSpace, Kai, SMB. Check in box=linux.",
+  },
+];
+
+/** Ten house moves. GameOS/XBE vs Linux-on-the-box. */
+export const YARD_MOVES: {
+  n: number;
+  name: string;
+  gameos: string;
+  linux: string;
+}[] = [
+  {
+    n: 1,
+    name: "Open the lobby",
+    gameos: "PS3 browser /console.html. Xbox LinksBoks ?plain=1. Phone if the box has no browser.",
+    linux: "Same URL in lynx/curl. Seat box=linux.",
+  },
+  {
+    n: 2,
+    name: "FTP / SMB yard-share",
+    gameos: "PS3 webMAN FTP. PS2 wLaunchELF/OPL SMB. Xbox FTP. Music in music/.",
+    linux: "mount cifs or ftp the Pi. Same folder.",
+  },
+  {
+    n: 3,
+    name: "GET check-in",
+    gameos: "HTML form or ps2-yard-ping.elf / nxdk XBE. who=weix box=ps2|xbox|ps3",
+    linux: "linux-yard-ping compiled on Cell/i686/R5900. box=linux",
+  },
+  {
+    n: 4,
+    name: "Same-family System Link",
+    gameos: "PS2+PS2, Xbox+Xbox, PSP+PSP. Start LAN in the game you own.",
+    linux: "Off. Reboot GameOS/BIOS first.",
+  },
+  {
+    n: 5,
+    name: "XLink Kai",
+    gameos: "Console is a normal LAN client. Run Kai on the Pi.",
+    linux: "Kai still on the Pi. Linux session is not a System Link peer.",
+  },
+  {
+    n: 6,
+    name: "Insignia",
+    gameos: "OG Xbox only, GameOS, DNS they publish. Register at insignia.live.",
+    linux: "Off. Cromwell does not load Xbox Live titles.",
+  },
+  {
+    n: 7,
+    name: "Your discs on the Pi share",
+    gameos: "OPL SMB (PS2). Do not put ISOs in git.",
+    linux: "PS2 Linux is not OPL. Stay in GameOS for discs.",
+  },
+  {
+    n: 8,
+    name: "New homebrew",
+    gameos: "ps2dev ELF, nxdk XBE. New software, not retail converters.",
+    linux: "POSIX C on that CPU. Same GET as yardPingPath.",
+  },
+  {
+    n: 9,
+    name: "Linux night",
+    gameos: "N/A. Boot OtherOS / Xromwell / vmlinuz.elf with tools you have.",
+    linux: "SSH, curl, compile. 32 MB PS2 / 64 MB Xbox / 256 MB PS3.",
+  },
+  {
+    n: 10,
+    name: "Pi as another box",
+    gameos: "PCSX2 / xemu / PPSSPP join the same family only.",
+    linux: "Pi already is Linux. It hosts :24442. It is not an Xbox↔PS2 translator.",
+  },
+];
+
+/** Asks we will not implement. The yard lists them so roommates stop hunting fake repos. */
+export const LAN_CANNOT: { ask: string; why: string }[] = [
+  {
+    ask: "Play Halo on a PS2 or on PS3 Linux",
+    why: "Halo netcode and renderer are OG Xbox (and later Xbox). PS2 has no Halo SKU. PS3 OtherOS is Cell Linux, not GameOS, and does not load Xbox or PS2 retail. Same-family only: Xbox Halo System Link, or xemu on the Pi with an Xbox.",
+  },
+  {
+    ask: "Translate Xbox ↔ PS2",
+    why: "Separate CPUs, ISOs, and netcodes. GitHub Xbox-2-PlayStation trees that claim full-speed Halo on a slim PS2 are fake. Official sixth-gen cross is Call of Duty 2: Big Red One only. PS4→PS5 is Sony dual-build, not a converter.",
+  },
+  {
+    ask: "Replace Kai / Insignia / System Link",
+    why: "Those are the match. BlkSpace is the lobby + file directory. Run Team XLink, XBSlink, or Insignia on the Pi yourself. We do not clone Live, tunnel Ethernet in-process, or host the game.",
+  },
+];
+export const LOBBY_TTL_MS = 45 * 60 * 1000;
+
+export function lobbySeatKey(seat: { who: string; box: string }): string {
+  return `${seat.box}:${seat.who.toLowerCase()}`;
+}
 
 export function parseLobbySeat(
   input: Record<string, string | null | undefined>,
@@ -109,10 +360,32 @@ export function parseLobbySeat(
   const box = String(input.box || "ps3")
     .trim()
     .toLowerCase();
+  const via = String(input.via || "lan")
+    .trim()
+    .toLowerCase();
   if (!/^[A-Za-z0-9_]{1,20}$/.test(who)) return null;
   if (!/^[A-Za-z0-9][A-Za-z0-9 :._-]{0,39}$/.test(game)) return null;
   if (!LOBBY_BOXES.includes(box as (typeof LOBBY_BOXES)[number])) return null;
-  return { who, game, box, at };
+  if (!LOBBY_VIAS.includes(via as (typeof LOBBY_VIAS)[number])) return null;
+  return { who, game, box, via, at };
+}
+
+/** GET path a PS2/Xbox homebrew can fetch to sit in the lobby. Empty if invalid. */
+export function yardPingPath(
+  who: string,
+  game: string,
+  box = "linux",
+  via = "lan",
+): string {
+  const seat = parseLobbySeat({ who, game, box, via });
+  if (!seat) return "";
+  const q = new URLSearchParams({
+    who: seat.who,
+    game: seat.game,
+    box: seat.box,
+    via: seat.via,
+  });
+  return `/console.html?${q.toString()}`;
 }
 
 export function renderConsoleHtml(
@@ -120,6 +393,7 @@ export function renderConsoleHtml(
   urls: readonly string[] = [],
   music: readonly string[] = [],
   seats: readonly LobbySeat[] = [],
+  plain = false,
 ): string {
   const rows = posts
     .slice()
@@ -149,20 +423,26 @@ export function renderConsoleHtml(
   const lobbyRows = seats
     .slice()
     .sort((a, b) => b.at - a.at)
-    .map(
-      (seat) => `    <tr>
+    .map((seat) => {
+      const leave = `/console.html?leave=1&who=${encodeURIComponent(seat.who)}&box=${encodeURIComponent(seat.box)}`;
+      return `    <tr>
       <td>${escapeHtml(seat.who)}</td>
       <td>${escapeHtml(seat.box)}</td>
+      <td>${escapeHtml(seat.via || "lan")}</td>
       <td>${escapeHtml(seat.game)}</td>
-    </tr>`,
-    )
+      <td><a href="${escapeHtml(leave)}">leave</a></td>
+    </tr>`;
+    })
     .join("\n");
   return `<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
 <html>
 <head>
   <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-  <title>BlkSpace console yard</title>
-  <style type="text/css">
+${plain ? "" : `  <meta http-equiv="refresh" content="60;url=/console.html">\n`}  <title>BlkSpace console yard</title>
+${
+  plain
+    ? ""
+    : `  <style type="text/css">
     body { background: #111; color: #eee; font-family: Arial, sans-serif; margin: 12px; }
     h1 { color: #f97316; font-size: 22px; }
     table { width: 100%; border-collapse: collapse; }
@@ -171,11 +451,13 @@ export function renderConsoleHtml(
     h2 { font-size: 16px; color: #fdba74; }
     input, select { background: #222; color: #eee; border: 1px solid #555; }
   </style>
+`
+}
 </head>
 <body>
   <h1>BlkSpace console yard</h1>
   <p>PS3 browser: this page. Files: <a href="/yard-share/">/yard-share/</a>. PS2 / Xbox: FTP or SMB the same folder. Maps stay on a phone or laptop.</p>
-  <p>This page is a lobby. System Link / XLink still runs in the game. BlkSpace does not host or stream the match.</p>
+  <p>This page is a lobby. Same-family LAN only: PS2 with PS2, Xbox with Xbox, PSP ad-hoc with PSP. BlkSpace hosts this directory. The match still runs in XLink, XBSlink, Insignia, or the game.</p>
 ${lan}
   <h2>On the switch</h2>
   <form action="/console.html" method="get">
@@ -183,18 +465,70 @@ ${lan}
       Name <input type="text" name="who" size="12" maxlength="20">
       Game <input type="text" name="game" size="18" maxlength="40">
       <select name="box">
-        <option value="ps3">ps3</option>
+        <option value="linux">linux (Pi or OtherOS)</option>
+        <option value="ps3">ps3 GameOS</option>
         <option value="ps2">ps2</option>
         <option value="xbox">xbox</option>
-        <option value="linux">linux (Pi)</option>
+        <option value="psp">psp</option>
         <option value="pc">pc</option>
+      </select>
+      <select name="via">
+        <option value="lan">lan (same switch)</option>
+        <option value="xlink">xlink (tunnel)</option>
+        <option value="couch">couch (one TV)</option>
       </select>
       <input type="submit" value="On the switch">
     </p>
   </form>
   <table>
-    <tr><td><b>who</b></td><td><b>box</b></td><td><b>game</b></td></tr>
-${lobbyRows || "    <tr><td colspan=\"3\">Nobody listed. Type a System Link title you own.</td></tr>"}
+    <tr><td><b>who</b></td><td><b>box</b></td><td><b>via</b></td><td><b>game</b></td><td></td></tr>
+${lobbyRows || "    <tr><td colspan=\"5\">Nobody listed. Type a System Link title you own. Same box family only.</td></tr>"}
+  </table>
+  <h2>What we can actually run</h2>
+  <table>
+    <tr><td><b>stack</b></td><td><b>on this house</b></td></tr>
+${LAN_STACKS.map(
+  (stack) => `    <tr>
+      <td><a href="${escapeHtml(stack.href)}">${escapeHtml(stack.name)}</a></td>
+      <td>${escapeHtml(stack.run)}</td>
+    </tr>`,
+).join("\n")}
+  </table>
+  <h2>10 moves: GameOS vs Linux</h2>
+  <p>Softmod talks to the Pi either way. Linux vs GameOS is which OS is running that hour.</p>
+  <table>
+    <tr><td><b>#</b></td><td><b>move</b></td><td><b>not Linux</b></td><td><b>Linux on the box</b></td></tr>
+${YARD_MOVES.map(
+  (row) => `    <tr>
+      <td>${row.n}</td>
+      <td>${escapeHtml(row.name)}</td>
+      <td>${escapeHtml(row.gameos)}</td>
+      <td>${escapeHtml(row.linux)}</td>
+    </tr>`,
+).join("\n")}
+  </table>
+  <h2>Linux on a softmodded box</h2>
+  <p>First class: PS3 OtherOS, OG Xbox Cromwell, PS2 Slim vmlinuz.elf. Boot Linux with tools you already have. Then POSIX ping. Retail games stay in GameOS / Xbox BIOS. Notes: <a href="https://github.com/er1cbrown/BlkSpace/blob/main/docs/features/linux-on-console.md">linux-on-console.md</a></p>
+  <table>
+    <tr><td><b>box</b></td><td><b>linux</b></td><td><b>cpu / ram</b></td><td><b>net / ping</b></td></tr>
+${LINUX_ON_BOX.map(
+  (row) => `    <tr>
+      <td>${escapeHtml(row.box)}</td>
+      <td><a href="${escapeHtml(row.href)}">${escapeHtml(row.name)}</a></td>
+      <td>${escapeHtml(row.cpu)}; ${escapeHtml(row.ram)}</td>
+      <td>${escapeHtml(row.net)} ${escapeHtml(row.ping)}</td>
+    </tr>`,
+).join("\n")}
+  </table>
+  <h2>What this yard does not build</h2>
+  <table>
+    <tr><td><b>ask</b></td><td><b>why</b></td></tr>
+${LAN_CANNOT.map(
+  (row) => `    <tr>
+      <td>${escapeHtml(row.ask)}</td>
+      <td>${escapeHtml(row.why)}</td>
+    </tr>`,
+).join("\n")}
   </table>
 ${tracks ? `  <h2>Music</h2>\n${tracks}` : ""}
   <h2>Yard posts</h2>
@@ -294,6 +628,20 @@ export function yardShareFiles(
         "PS2 Slim: SMB/UDPFS or FTP (OPL).",
         "OG Xbox: FTP or shared folder.",
         "Do not expect /maps, Nostr, or Iroh on the consoles.",
+        "Linux vs GameOS: see linux-vs-gameos.txt and /console.html",
+        "",
+      ].join("\n"),
+    },
+    {
+      path: "linux-vs-gameos.txt",
+      body: [
+        "BlkSpace: 10 moves, GameOS vs Linux-on-the-box",
+        "",
+        ...YARD_MOVES.map(
+          (row) =>
+            `${row.n}. ${row.name}\n  GameOS: ${row.gameos}\n  Linux:  ${row.linux}\n`,
+        ),
+        "Cannot: Halo on PS2/PS3 Linux; Xbox↔PS2 translate; replace Kai/Insignia.",
         "",
       ].join("\n"),
     },

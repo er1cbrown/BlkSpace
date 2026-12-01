@@ -4,8 +4,10 @@ import {
   lanHttpUrls,
   musicSharePaths,
   parseLobbySeat,
+  yardPingPath,
   postsFromRows,
   renderConsoleHtml,
+  renderLanJson,
   renderLanTxt,
   renderPostTxt,
   renderShareIndex,
@@ -30,6 +32,7 @@ describe("console yard", () => {
     expect(files.some((file) => file.path === "README.txt")).toBe(true);
     expect(files.some((file) => file.path === "posts/p1.txt")).toBe(true);
     expect(files.some((file) => file.path === "lan.txt")).toBe(true);
+    expect(files.some((file) => file.path === "linux-vs-gameos.txt")).toBe(true);
     expect(renderPostTxt(SAMPLE_CONSOLE_POSTS[0]!)).toContain("laptop");
   });
 
@@ -87,19 +90,67 @@ describe("console yard", () => {
   });
 
   it("parses a System Link lobby seat for HTML 4 forms", () => {
-    expect(parseLobbySeat({ who: "eric", game: "COD 4", box: "ps3" })).toMatchObject(
-      { who: "eric", game: "COD 4", box: "ps3" },
-    );
+    expect(
+      parseLobbySeat({ who: "weix", game: "COD 4", box: "ps3", via: "xlink" }),
+    ).toMatchObject({ who: "weix", game: "COD 4", box: "ps3", via: "xlink" });
     expect(parseLobbySeat({ who: "nope!", game: "x", box: "ps3" })).toBeNull();
     const html = renderConsoleHtml(
       SAMPLE_CONSOLE_POSTS,
       [],
       [],
-      [{ who: "eric", game: "COD 4", box: "ps3", at: 1 }],
+      [{ who: "weix", game: "COD 4", box: "ps3", via: "lan", at: 1 }],
     );
     expect(html).toContain("On the switch");
     expect(html).toContain("COD 4");
     expect(html).toContain('method="get"');
-    expect(html).toContain("does not host or stream");
+    expect(html).toContain('http-equiv="refresh"');
+    expect(html).toContain("leave=1");
+    expect(html).toContain("psp");
+    expect(html).toContain("xlink");
+    expect(html).toContain("hosts this directory");
+    expect(html).toContain("Insignia");
+    expect(html).toContain("XBSlink");
+    expect(html).toContain("nxdk");
+    expect(html).toContain("OpenSpy");
+    const json = JSON.parse(renderLanJson(["http://192.168.1.20:24442"], []));
+    expect(json.stacks.some((s: { name: string }) => s.name === "XBSlink")).toBe(
+      true,
+    );
+    expect(json.cannot.some((row: { ask: string }) => /Halo/i.test(row.ask))).toBe(
+      true,
+    );
+    expect(html).toContain("Linux on a softmodded box");
+    expect(html).toContain("OtherOS");
+    expect(html).toContain("Cromwell");
+    expect(html).toContain("32 MB");
+    expect(html).toContain("AX88179");
+    expect(json.linux.some((row: { name: string }) => /OtherOS/i.test(row.name))).toBe(
+      true,
+    );
+    const ps2linux = json.linux.find((row: { box: string }) => row.box === "ps2");
+    expect(ps2linux.net).toMatch(/issue #19|USB Ethernet/i);
+    const xboxlinux = json.linux.find((row: { box: string }) => row.box === "xbox");
+    expect(xboxlinux.cpu).toMatch(/733/);
+    const ps3linux = json.linux.find((row: { box: string }) => row.box === "ps3");
+    expect(ps3linux.ram).toMatch(/256 MB/);
+    expect(json.moves).toHaveLength(10);
+    expect(html).toContain("10 moves: GameOS vs Linux");
+    expect(html).toContain("Insignia");
+    expect(html).toContain("What this yard does not build");
+    expect(html).toContain("Translate Xbox");
+    expect(renderLanTxt(["http://192.168.1.20:24442"])).toContain("Cannot:");
+    expect(renderConsoleHtml(SAMPLE_CONSOLE_POSTS, [], [], [], true)).not.toContain(
+      "<style",
+    );
+  });
+
+  it("builds a GET path PS2 homebrew can ping", () => {
+    expect(yardPingPath("weix", "homebrew")).toBe(
+      "/console.html?who=weix&game=homebrew&box=linux&via=lan",
+    );
+    expect(yardPingPath("weix", "homebrew", "ps2", "lan")).toBe(
+      "/console.html?who=weix&game=homebrew&box=ps2&via=lan",
+    );
+    expect(yardPingPath("nope!", "x")).toBe("");
   });
 });

@@ -59,6 +59,8 @@ BlkSpace has **50+ docs**. Most people only need **one file** from each column:
 | Amalgamation / competitors | [`blkspace-hybrid.md`](blkspace-hybrid.md) (Facebook+IG+Threads · Myspace/Newgrounds) · [`amalgamation-honest-competitive-review.md`](amalgamation-honest-competitive-review.md) · [`amalgamation-use-case-testing.md`](amalgamation-use-case-testing.md) · [`amalgamation-feature-gap-and-mobile-roadmap.md`](amalgamation-feature-gap-and-mobile-roadmap.md) |
 | Account recovery | [`campus-account-recovery.md`](campus-account-recovery.md) · [`../FIRST_RUN.md`](../FIRST_RUN.md) |
 | Console yard (PS2/PS3/Xbox) | [`features/console-yard.md`](features/console-yard.md) — thin HTML + SMB/FTP/DLNA; maps stay on phone |
+| Console LAN (same-family only) | [`features/console-lan.md`](features/console-lan.md) — System Link / XLink / PSP ad-hoc; no Xbox↔PS2 game convert |
+| Linux on softmodded boxes | [`features/linux-on-console.md`](features/linux-on-console.md) — PS3 OtherOS, OG Xbox Cromwell, PS2 Slim frno7; 10 GameOS vs Linux moves |
 
 ### Yard release to students
 | Doc | Why |

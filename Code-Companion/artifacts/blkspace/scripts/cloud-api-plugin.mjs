@@ -12,6 +12,7 @@ export function cloudApiPlugin() {
         path?.startsWith("/api/") ||
         path === "/console.html" ||
         path === "/lan.txt" ||
+        path === "/lan.json" ||
         path === "/yard-share" ||
         path?.startsWith("/yard-share/")
       )

@@ -16,6 +16,7 @@
     "osrm:fix": "bun scripts/osrm-http.mjs",
     "extract:deck": "bun scripts/extract-deck.mjs",
     "console:yard": "bun scripts/console-yard.mjs",
+    "console:lan": "bun scripts/pi-console-lan.mjs",
     "build:full": "bun scripts/vite-with-env.mjs build --full",
     "build:server": "bun build server/server.mjs --target=node --outfile=dist/server.mjs",
     "start": "bun server/server.mjs",

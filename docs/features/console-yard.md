@@ -48,8 +48,8 @@ Drop your own mp3s in `yard-share/music/`. Do not commit dumps.
 
 ## LAN lobby
 
-On `/console.html` type your name, box (`ps3` / `ps2` / `xbox` / `linux` / `pc`), and a System Link title you own. That list is a **sign-in sheet** on the Pi. It expires in 45 minutes. It does **not** host, stream, or bridge the match. Start the game’s own LAN mode on the same switch.
+On `/console.html` type your name, box (`ps3` / `ps2` / `xbox` / `psp` / `linux` / `pc`), **via** (`lan` / `xlink` / `couch`), and a System Link title you own. That list is a **sign-in sheet** on the Pi. It expires in 45 minutes, survives a Pi restart (`yard-share/lobby.json`), and the PS3 page refreshes every 60 seconds. Use **leave** to drop off. It does **not** host, stream, or convert Xbox↔PS2 games. See [`console-lan.md`](console-lan.md).
 
 ## XLink / System Link
 
-Same Ethernet switch as the Pi is enough for **game** LAN (XLink Kai, PS2/PS3 System Link, OG Xbox). That traffic is not a BlkSpace identity, Nostr pubkey, or mesh hop. Keep it on the LAN. The Pi Linux box plays Linux games on HDMI; it does not join as a PS3.
+Same Ethernet switch as the Pi is enough for **same-family** game LAN. Optional [XLink Kai](https://www.teamxlink.co.uk) on the Pi tunnels that LAN. That traffic is not a BlkSpace identity. The Pi does not join as a PS3 or Xbox.

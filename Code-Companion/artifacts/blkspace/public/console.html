@@ -2,6 +2,7 @@
 <html>
 <head>
   <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  <meta http-equiv="refresh" content="60;url=/console.html">
   <title>BlkSpace console yard</title>
   <style type="text/css">
     body { background: #111; color: #eee; font-family: Arial, sans-serif; margin: 12px; }
@@ -9,11 +10,185 @@
     table { width: 100%; border-collapse: collapse; }
     td { border-bottom: 1px solid #333; padding: 8px; }
     a { color: #38bdf8; }
+    h2 { font-size: 16px; color: #fdba74; }
+    input, select { background: #222; color: #eee; border: 1px solid #555; }
   </style>
+
 </head>
 <body>
   <h1>BlkSpace console yard</h1>
-  <p>PS3 browser: this page. PS2 / Xbox: copy files from yard-share over FTP or SMB. Maps stay on a phone or laptop.</p>
+  <p>PS3 browser: this page. Files: <a href="/yard-share/">/yard-share/</a>. PS2 / Xbox: FTP or SMB the same folder. Maps stay on a phone or laptop.</p>
+  <p>This page is a lobby. Same-family LAN only: PS2 with PS2, Xbox with Xbox, PSP ad-hoc with PSP. BlkSpace hosts this directory. The match still runs in XLink, XBSlink, Insignia, or the game.</p>
+    <p>http://10.0.0.96:24442/console.html &nbsp; http://10.0.0.96:24442/yard-share/</p>
+  <h2>On the switch</h2>
+  <form action="/console.html" method="get">
+    <p>
+      Name <input type="text" name="who" size="12" maxlength="20">
+      Game <input type="text" name="game" size="18" maxlength="40">
+      <select name="box">
+        <option value="linux">linux (Pi or OtherOS)</option>
+        <option value="ps3">ps3 GameOS</option>
+        <option value="ps2">ps2</option>
+        <option value="xbox">xbox</option>
+        <option value="psp">psp</option>
+        <option value="pc">pc</option>
+      </select>
+      <select name="via">
+        <option value="lan">lan (same switch)</option>
+        <option value="xlink">xlink (tunnel)</option>
+        <option value="couch">couch (one TV)</option>
+      </select>
+      <input type="submit" value="On the switch">
+    </p>
+  </form>
+  <table>
+    <tr><td><b>who</b></td><td><b>box</b></td><td><b>via</b></td><td><b>game</b></td><td></td></tr>
+    <tr><td colspan="5">Nobody listed. Type a System Link title you own. Same box family only.</td></tr>
+  </table>
+  <h2>What we can actually run</h2>
+  <table>
+    <tr><td><b>stack</b></td><td><b>on this house</b></td></tr>
+    <tr>
+      <td><a href="https://www.teamxlink.co.uk">XLink Kai</a></td>
+      <td>Pi client. Same-family System Link / PSP ad-hoc over LAN or internet. Not OSS.</td>
+    </tr>
+    <tr>
+      <td><a href="https://github.com/seuffert/XBSlink">XBSlink</a></td>
+      <td>OSS System Link proxy (pcap). PS2/PS3/360 LAN packets. Last release ~2016.</td>
+    </tr>
+    <tr>
+      <td><a href="https://github.com/src-dev/xlink-pi">xlink-pi</a></td>
+      <td>Pi Wi-Fi bridge + Kai for OG Xbox. Same job as this Pi.</td>
+    </tr>
+    <tr>
+      <td><a href="https://insignia.live">Insignia</a></td>
+      <td>OG Xbox Live revival. Xbox only. Register the console; we do not host Live.</td>
+    </tr>
+    <tr>
+      <td><a href="https://openspy.net">OpenSpy</a></td>
+      <td>OSS GameSpy clone. Games that already spoke GameSpy (mostly PC; some consoles).</td>
+    </tr>
+    <tr>
+      <td><a href="https://github.com/XboxDev/nxdk">nxdk</a></td>
+      <td>OSS Xbox homebrew SDK (sockets). New games, not Halo-on-PS2.</td>
+    </tr>
+    <tr>
+      <td><a href="https://github.com/ps2dev/ps2sdk">ps2dev</a></td>
+      <td>OSS PS2 homebrew SDK. Same: new games, not Xbox discs.</td>
+    </tr>
+  </table>
+  <h2>10 moves: GameOS vs Linux</h2>
+  <p>Softmod talks to the Pi either way. Linux vs GameOS is which OS is running that hour.</p>
+  <table>
+    <tr><td><b>#</b></td><td><b>move</b></td><td><b>not Linux</b></td><td><b>Linux on the box</b></td></tr>
+    <tr>
+      <td>1</td>
+      <td>Open the lobby</td>
+      <td>PS3 browser /console.html. Xbox LinksBoks ?plain=1. Phone if the box has no browser.</td>
+      <td>Same URL in lynx/curl. Seat box=linux.</td>
+    </tr>
+    <tr>
+      <td>2</td>
+      <td>FTP / SMB yard-share</td>
+      <td>PS3 webMAN FTP. PS2 wLaunchELF/OPL SMB. Xbox FTP. Music in music/.</td>
+      <td>mount cifs or ftp the Pi. Same folder.</td>
+    </tr>
+    <tr>
+      <td>3</td>
+      <td>GET check-in</td>
+      <td>HTML form or ps2-yard-ping.elf / nxdk XBE. who=weix box=ps2|xbox|ps3</td>
+      <td>linux-yard-ping compiled on Cell/i686/R5900. box=linux</td>
+    </tr>
+    <tr>
+      <td>4</td>
+      <td>Same-family System Link</td>
+      <td>PS2+PS2, Xbox+Xbox, PSP+PSP. Start LAN in the game you own.</td>
+      <td>Off. Reboot GameOS/BIOS first.</td>
+    </tr>
+    <tr>
+      <td>5</td>
+      <td>XLink Kai</td>
+      <td>Console is a normal LAN client. Run Kai on the Pi.</td>
+      <td>Kai still on the Pi. Linux session is not a System Link peer.</td>
+    </tr>
+    <tr>
+      <td>6</td>
+      <td>Insignia</td>
+      <td>OG Xbox only, GameOS, DNS they publish. Register at insignia.live.</td>
+      <td>Off. Cromwell does not load Xbox Live titles.</td>
+    </tr>
+    <tr>
+      <td>7</td>
+      <td>Your discs on the Pi share</td>
+      <td>OPL SMB (PS2). Do not put ISOs in git.</td>
+      <td>PS2 Linux is not OPL. Stay in GameOS for discs.</td>
+    </tr>
+    <tr>
+      <td>8</td>
+      <td>New homebrew</td>
+      <td>ps2dev ELF, nxdk XBE. New software, not retail converters.</td>
+      <td>POSIX C on that CPU. Same GET as yardPingPath.</td>
+    </tr>
+    <tr>
+      <td>9</td>
+      <td>Linux night</td>
+      <td>N/A. Boot OtherOS / Xromwell / vmlinuz.elf with tools you have.</td>
+      <td>SSH, curl, compile. 32 MB PS2 / 64 MB Xbox / 256 MB PS3.</td>
+    </tr>
+    <tr>
+      <td>10</td>
+      <td>Pi as another box</td>
+      <td>PCSX2 / xemu / PPSSPP join the same family only.</td>
+      <td>Pi already is Linux. It hosts :24442. It is not an Xbox↔PS2 translator.</td>
+    </tr>
+  </table>
+  <h2>Linux on a softmodded box</h2>
+  <p>First class: PS3 OtherOS, OG Xbox Cromwell, PS2 Slim vmlinuz.elf. Boot Linux with tools you already have. Then POSIX ping. Retail games stay in GameOS / Xbox BIOS. Notes: <a href="https://github.com/er1cbrown/BlkSpace/blob/main/docs/features/linux-on-console.md">linux-on-console.md</a></p>
+  <table>
+    <tr><td><b>box</b></td><td><b>linux</b></td><td><b>cpu / ram</b></td><td><b>net / ping</b></td></tr>
+    <tr>
+      <td>ps3</td>
+      <td><a href="https://consolemods.org/wiki/PS3:OtherOS">PS3 OtherOS / Petitboot</a></td>
+      <td>Cell 3.2 GHz, PPE + SPEs, ppc64; 256 MB XDR for Linux (RSX 256 MB is not system RAM)</td>
+      <td>Built-in Ethernet. Internal Wi-Fi needs Jupiter driver (ported to Linux 6.7). curl/wget exist on Debian. Native cc on the PS3, or curl the GET. box=linux</td>
+    </tr>
+    <tr>
+      <td>xbox</td>
+      <td><a href="https://github.com/XboxDev/cromwell">OG Xbox Linux (Cromwell)</a></td>
+      <td>Intel Celeron / PIII 733 MHz i686; 64 MB stock (128 MB helps; stock swaps hard)</td>
+      <td>Built-in 10/100 (nvnet). POSIX sockets. Distros: historic Xebian/Gentoox; Cromwell still built 2025. Native cc on the Xbox i686, or a 32-bit i686 cross build. box=linux</td>
+    </tr>
+    <tr>
+      <td>ps2</td>
+      <td><a href="https://github.com/frno7/linux/wiki/PlayStation-2-Linux-hardware-model-compatibility">PS2 Slim Linux (frno7 5.4)</a></td>
+      <td>Emotion Engine R5900 ~295–299 MHz, mips o32; 32 MB</td>
+      <td>On-board Ethernet driver is not in the 5.4 kernel yet (issue #19). Use a USB Ethernet dongle (e.g. AX88179) or USB Wi-Fi. Then Dropbear SSH / busybox wget. Cross mipsr5900el or cc on the box. 32 MB: keep the binary tiny. box=linux. ELF homebrew is easier than a full distro.</td>
+    </tr>
+    <tr>
+      <td>linux</td>
+      <td><a href="https://www.raspberrypi.com">Pi / PC Linux (house host)</a></td>
+      <td>ARM/x86_64; enough</td>
+      <td>This switch. SMB/FTP/Kai. make -C homebrew/linux-yard-ping host</td>
+    </tr>
+  </table>
+  <h2>What this yard does not build</h2>
+  <table>
+    <tr><td><b>ask</b></td><td><b>why</b></td></tr>
+    <tr>
+      <td>Play Halo on a PS2 or on PS3 Linux</td>
+      <td>Halo netcode and renderer are OG Xbox (and later Xbox). PS2 has no Halo SKU. PS3 OtherOS is Cell Linux, not GameOS, and does not load Xbox or PS2 retail. Same-family only: Xbox Halo System Link, or xemu on the Pi with an Xbox.</td>
+    </tr>
+    <tr>
+      <td>Translate Xbox ↔ PS2</td>
+      <td>Separate CPUs, ISOs, and netcodes. GitHub Xbox-2-PlayStation trees that claim full-speed Halo on a slim PS2 are fake. Official sixth-gen cross is Call of Duty 2: Big Red One only. PS4→PS5 is Sony dual-build, not a converter.</td>
+    </tr>
+    <tr>
+      <td>Replace Kai / Insignia / System Link</td>
+      <td>Those are the match. BlkSpace is the lobby + file directory. Run Team XLink, XBSlink, or Insignia on the Pi yourself. We do not clone Live, tunnel Ethernet in-process, or host the game.</td>
+    </tr>
+  </table>
+
+  <h2>Yard posts</h2>
   <table>
     <tr>
       <td valign="top"><b>xbox</b></td>
@@ -28,6 +203,6 @@
       <td>BlkSpace is on the laptop. Consoles pull this folder.</td>
     </tr>
   </table>
-  <p><a href="/">Full yard (needs a modern browser)</a></p>
+  <p><a href="/lan.txt">lan.txt</a> &nbsp; <a href="/">Full yard (needs a modern browser)</a></p>
 </body>
 </html>

@@ -1,0 +1,43 @@
+BlkSpace: 10 moves, GameOS vs Linux-on-the-box
+
+1. Open the lobby
+  GameOS: PS3 browser /console.html. Xbox LinksBoks ?plain=1. Phone if the box has no browser.
+  Linux:  Same URL in lynx/curl. Seat box=linux.
+
+2. FTP / SMB yard-share
+  GameOS: PS3 webMAN FTP. PS2 wLaunchELF/OPL SMB. Xbox FTP. Music in music/.
+  Linux:  mount cifs or ftp the Pi. Same folder.
+
+3. GET check-in
+  GameOS: HTML form or ps2-yard-ping.elf / nxdk XBE. who=weix box=ps2|xbox|ps3
+  Linux:  linux-yard-ping compiled on Cell/i686/R5900. box=linux
+
+4. Same-family System Link
+  GameOS: PS2+PS2, Xbox+Xbox, PSP+PSP. Start LAN in the game you own.
+  Linux:  Off. Reboot GameOS/BIOS first.
+
+5. XLink Kai
+  GameOS: Console is a normal LAN client. Run Kai on the Pi.
+  Linux:  Kai still on the Pi. Linux session is not a System Link peer.
+
+6. Insignia
+  GameOS: OG Xbox only, GameOS, DNS they publish. Register at insignia.live.
+  Linux:  Off. Cromwell does not load Xbox Live titles.
+
+7. Your discs on the Pi share
+  GameOS: OPL SMB (PS2). Do not put ISOs in git.
+  Linux:  PS2 Linux is not OPL. Stay in GameOS for discs.
+
+8. New homebrew
+  GameOS: ps2dev ELF, nxdk XBE. New software, not retail converters.
+  Linux:  POSIX C on that CPU. Same GET as yardPingPath.
+
+9. Linux night
+  GameOS: N/A. Boot OtherOS / Xromwell / vmlinuz.elf with tools you have.
+  Linux:  SSH, curl, compile. 32 MB PS2 / 64 MB Xbox / 256 MB PS3.
+
+10. Pi as another box
+  GameOS: PCSX2 / xemu / PPSSPP join the same family only.
+  Linux:  Pi already is Linux. It hosts :24442. It is not an Xbox↔PS2 translator.
+
+Cannot: Halo on PS2/PS3 Linux; Xbox↔PS2 translate; replace Kai/Insignia.

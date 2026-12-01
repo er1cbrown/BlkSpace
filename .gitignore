@@ -14,6 +14,10 @@ dist/
 build/
 .vite/
 *.tsbuildinfo
+Code-Companion/artifacts/blkspace/homebrew/ps2-yard-ping/yard-ping
+Code-Companion/artifacts/blkspace/homebrew/ps2-yard-ping/*.o
+Code-Companion/artifacts/blkspace/homebrew/ps2-yard-ping/*.elf
+Code-Companion/artifacts/blkspace/homebrew/linux-yard-ping/yard-ping
 out-tsc/
 tmp/
 .expo/
@@ -161,3 +165,6 @@ Code-Companion/artifacts/solana/devnet/*.json
 # Python bytecode — build artifact, never commit
 __pycache__/
 *.pyc
+
+# Console LAN lobby (Pi sign-in sheet)
+Code-Companion/artifacts/blkspace/yard-share/lobby.json

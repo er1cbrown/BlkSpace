@@ -987,19 +987,32 @@ describe("standalone cloud server", () => {
     expect(lan.status).toBe(200);
     expect(lan.headers.get("content-type")).toMatch(/text\/plain/);
     expect(await lan.text()).toContain("BlkSpace LAN");
+    const dump = await fetch(base + "/lan.json");
+    expect(dump.status).toBe(200);
+    const body = await dump.json();
+    expect(body.stacks.some((s) => s.name === "Insignia")).toBe(true);
+    expect(body.cannot.some((row) => /Halo/i.test(row.ask))).toBe(true);
+    expect(body.linux.some((row) => /OtherOS/i.test(row.name))).toBe(true);
+    expect(body.moves).toHaveLength(10);
+    const plain = await (await fetch(base + "/console.html?plain=1")).text();
+    expect(plain).not.toContain("<style");
   });
 
   test("console.html GET form lists a LAN lobby seat", async () => {
     const page = await fetch(
-      base + "/console.html?who=eric&game=COD%204&box=ps3",
+      base + "/console.html?who=weix&game=COD%204&box=ps3",
     );
     expect(page.status).toBe(200);
     const html = await page.text();
-    expect(html).toContain("eric");
+    expect(html).toContain("weix");
     expect(html).toContain("COD 4");
-    expect(html).toContain("does not host or stream");
+    expect(html).toContain("hosts this directory");
     const lan = await (await fetch(base + "/lan.txt")).text();
-    expect(lan).toContain("eric ps3 COD 4");
+    expect(lan).toContain("weix ps3 lan COD 4");
+    const gone = await (
+      await fetch(base + "/console.html?leave=1&who=weix&box=ps3")
+    ).text();
+    expect(gone).not.toContain("COD 4");
   });
 
   test("a signed post from one identity is visible to independent readers", async () => {

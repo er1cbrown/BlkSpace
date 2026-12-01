@@ -51,6 +51,7 @@ export function createApp({ env = process.env, publicDir, origins } = {}) {
         url.pathname.startsWith("/api/") ||
         url.pathname === "/console.html" ||
         url.pathname === "/lan.txt" ||
+        url.pathname === "/lan.json" ||
         url.pathname === "/yard-share" ||
         url.pathname.startsWith("/yard-share/")
       )
