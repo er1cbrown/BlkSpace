@@ -2326,6 +2326,29 @@ describe("yard video upload", () => {
   });
 });
 
+describe("yard group PIN", () => {
+  test("create a Homegroup-style PIN and join it", async () => {
+    const created = await fetch(base + "/api/homegroup", { method: "POST" });
+    expect(created.status).toBe(200);
+    const body = await created.json();
+    expect(body.invite.pin).toHaveLength(10);
+    const publicView = await (await fetch(base + "/api/homegroup")).json();
+    expect(publicView.invite.pin).toBeUndefined();
+    const bad = await fetch(base + "/api/homegroup/join", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ pin: "AAAAAAAAAA" }),
+    });
+    expect(bad.status).toBe(403);
+    const ok = await fetch(base + "/api/homegroup/join", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ pin: body.invite.pin }),
+    });
+    expect(ok.status).toBe(200);
+  });
+});
+
 describe("house map reports", () => {
   test("a pin on one client shows up on the house list", async () => {
     const dropped = await fetch(base + "/api/maps/reports", {

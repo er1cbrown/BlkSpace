@@ -959,6 +959,20 @@ export function yardShareFiles(
       body: renderWindowsShareSheet(urls),
     },
     {
+      path: "homegroup-oss.txt",
+      body: [
+        "YardGroup — OSS Homegroup from [MS-HGRP], not a Windows decompile.",
+        "Win10 has no Homegroup Control Panel. PIN + SMB is the replacement.",
+        "POST /api/homegroup  → create PIN",
+        "GET  /api/homegroup  → public invite (no PIN)",
+        "POST /api/homegroup/join { pin }",
+        "Then File Explorer: \\\\HOST\\BlkSpace",
+        "Explorer Network list: install wsdd (WS-Discovery), not Homegroup.",
+        "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-hgrp/",
+        "",
+      ].join("\n"),
+    },
+    {
       path: "smb-BlkSpace.conf",
       body: renderSambaConf(
         process.env.BLKSPACE_SHARE || "/var/lib/blkspace/yard-share",

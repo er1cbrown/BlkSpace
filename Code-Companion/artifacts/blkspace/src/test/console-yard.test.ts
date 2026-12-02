@@ -46,6 +46,7 @@ describe("console yard", () => {
       true,
     );
     expect(files.some((file) => file.path === "smb-BlkSpace.conf")).toBe(true);
+    expect(files.some((file) => file.path === "homegroup-oss.txt")).toBe(true);
     expect(
       files.find((file) => file.path === "emp.txt")?.body,
     ).toContain("Jessica Martinez San-Jose 165000");

@@ -13,12 +13,14 @@ import { createYardLive } from "./yard-live.mjs";
 import { createRtmpIngest } from "./rtmp-ingest.mjs";
 import { createConsoleLobby } from "./console-lobby.mjs";
 import { createTravelReports } from "./travel-reports.mjs";
+import { createHomeGroupStore } from "./homegroup.mjs";
 import { proxyOsrm, proxySearch } from "./maps-proxy.mjs";
 import { createPortfolio } from "./portfolio.mjs";
 import {
   SAMPLE_CONSOLE_POSTS,
   isSafeSharePath,
   lanHttpUrls,
+  lanSmbUnc,
   musicSharePaths,
   postsFromRows,
   renderConsoleHtml,
@@ -220,6 +222,11 @@ export function createApiHandler(env, { origins, development = false } = {}) {
       nodePath.join(shareRoot(env), "travel-reports.json"),
   });
   const mapLimit = createWriteLimiter(20);
+  const homeGroup = createHomeGroupStore({
+    file:
+      env.HOMEGROUP_FILE ||
+      nodePath.join(shareRoot(env), "homegroup.json"),
+  });
   const configuredLimit = Number(env.WRITE_LIMIT);
   const limit = createWriteLimiter(
     Number.isInteger(configuredLimit) && configuredLimit > 0
@@ -291,6 +298,27 @@ export function createApiHandler(env, { origins, development = false } = {}) {
         });
         res.end(html);
         return;
+      }
+
+      if (req.method === "GET" && path === "/api/homegroup") {
+        return json(res, 200, homeGroup.publicView());
+      }
+      if (req.method === "POST" && path === "/api/homegroup") {
+        const port = Number(env.PORT) || 24442;
+        const urls = lanHttpUrls(networkInterfaces(), port);
+        mapLimit(`homegroup:${req.socket?.remoteAddress || "lan"}`);
+        const created = homeGroup.create({
+          owner: "yard",
+          smb: lanSmbUnc(urls),
+          share: "BlkSpace",
+        });
+        return json(res, 200, { ok: true, invite: created });
+      }
+      if (req.method === "POST" && path === "/api/homegroup/join") {
+        const { body } = await readJson(req);
+        const joined = homeGroup.join(body.pin);
+        if (!joined.ok) throw new HttpError(403, joined.error);
+        return json(res, 200, joined);
       }
 
       if (req.method === "GET" && path === "/api/maps/reports") {

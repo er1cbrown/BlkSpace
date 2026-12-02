@@ -64,6 +64,7 @@ BlkSpace has **50+ docs**. Most people only need **one file** from each column:
 | Pi inside PS3 Slim | [`features/pi-inside-ps3-slim.md`](features/pi-inside-ps3-slim.md) — 2.5″ × 9.5 mm bay; Zero 2 W only; Pi 5 stays outside |
 | Sabertooth host | [`features/sabertooth-host.md`](features/sabertooth-host.md) — broken ASUS Sabertooth PC hosts BlkSpace headless |
 | Windows 10 share | [`features/windows-share.md`](features/windows-share.md) — no Homegroup; map `\\HOST\BlkSpace` |
+| OSS Homegroup | [`features/homegroup-oss.md`](features/homegroup-oss.md) — [MS-HGRP] PIN + SMB, not a Windows decompile |
 | Halo / Kai / Insignia research | [`features/already-exists-halo-kai-insignia.md`](features/already-exists-halo-kai-insignia.md) — OpenCE/Chupathingy, PS3 GameOS port, XBSlink, closed Insignia |
 
 ### Yard release to students
