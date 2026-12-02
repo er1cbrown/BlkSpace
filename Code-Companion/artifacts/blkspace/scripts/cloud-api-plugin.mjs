@@ -17,7 +17,9 @@ export function cloudApiPlugin() {
         path === "/lan.txt" ||
         path === "/lan.json" ||
         path === "/yard-share" ||
-        path?.startsWith("/yard-share/")
+        path?.startsWith("/yard-share/") ||
+        path === "/dav" ||
+        path?.startsWith("/dav/")
       )
         return api(req, res);
       next();

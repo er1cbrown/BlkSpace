@@ -14,7 +14,7 @@ libraries over SMB and re-exports them so Win10 maps one UNC.
    sudo apt install cifs-utils samba
 sudo mkdir -p /mnt/homegroup
 sudo mount -t cifs //WIN8-PC/Users /mnt/homegroup \
-  -o username=Guest,vers=2.1,uid=$(id -u),gid=$(id -g),file_mode=0664,dir_mode=0775
+  -o username=GUEST,vers=2.1,uid=$(id -u),gid=$(id -g),file_mode=0664,dir_mode=0775
    # persist in /etc/fstab:
    //WIN8-PC/Users  /mnt/homegroup  cifs  username=USER,vers=2.1,guest  0  0
 
@@ -27,10 +27,15 @@ sudo mount -t cifs //WIN8-PC/Users /mnt/homegroup \
    guest ok = yes
 
 
-3. On the Windows 10 laptop
+3. Built-in BlkSpace share (prefer this — no Samba)
+   Win8 and Win10 File Explorer → Add a network location:
+   http://HOST:24442/dav
+   or  \\HOST@24442\DavWWWRoot\dav
+   Copy Win8 Homegroup libraries into that folder.
+
+4. Optional Samba re-export (only if DAV is blocked):
    File Explorer:
    \\10.0.0.96\Homegroup
-   That is the Win8 Homegroup libraries, bridged. No Homegroup UI on Win10.
 
 Win8 ↔ Win8 still uses Homegroup PIN among themselves.
 Do not enable SMB1 on Win10 for this.

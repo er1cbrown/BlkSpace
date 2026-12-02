@@ -2326,6 +2326,23 @@ describe("yard video upload", () => {
   });
 });
 
+describe("BlkSpace WebDAV share", () => {
+  test("Windows can list and put files on /dav", async () => {
+    const listed = await fetch(base + "/dav/", { method: "PROPFIND" });
+    expect(listed.status).toBe(207);
+    const xml = await listed.text();
+    expect(xml).toContain("DAV:");
+    const put = await fetch(base + "/dav/from-win8.txt", {
+      method: "PUT",
+      body: "homegroup bridge",
+    });
+    expect(put.status).toBe(201);
+    const got = await fetch(base + "/dav/from-win8.txt");
+    expect(got.status).toBe(200);
+    expect(await got.text()).toBe("homegroup bridge");
+  });
+});
+
 describe("yard group PIN", () => {
   test("create a Homegroup-style PIN and join it", async () => {
     const created = await fetch(base + "/api/homegroup", { method: "POST" });

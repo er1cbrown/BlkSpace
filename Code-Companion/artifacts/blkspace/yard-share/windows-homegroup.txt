@@ -1,5 +1,13 @@
-BlkSpace Windows share (SMB)
-Windows 10/11: Homegroup was removed in 1803. Use SMB (same idea: shared folder).
+BlkSpace Windows share — built-in WebDAV (no Samba required)
+Windows 8 and Windows 10: File Explorer → Add a network location:
+  http://10.0.0.96:24442/dav
+  or Explorer UNC:
+  \\10.0.0.96@24442\DavWWWRoot\dav
+
+Same folder as /yard-share/. Win8 Homegroup PIN stays on that PC;
+copy libraries into this DAV share to bridge Win10.
+
+Optional Samba (only if you still want \\HOST\BlkSpace):
 
 Old laptop (XP / Vista / 7) — File Explorer or My Computer address bar:
   \\10.0.0.96\BlkSpace

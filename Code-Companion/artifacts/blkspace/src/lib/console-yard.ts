@@ -109,8 +109,27 @@ export function renderWindowsShareSheet(
 ): string {
   const unc = lanSmbUnc(urls);
   return [
-    "BlkSpace Windows share (SMB)",
-    "Windows 10/11: Homegroup was removed in 1803. Use SMB (same idea: shared folder).",
+    "BlkSpace Windows share — built-in WebDAV (no Samba required)",
+    "Windows 8 and Windows 10: File Explorer → Add a network location:",
+    ...(urls.length
+      ? urls.map((url) => `  ${url.replace(/\/$/, "")}/dav`)
+      : ["  http://HOST:24442/dav"]),
+    "  or Explorer UNC:",
+    ...(urls.length
+      ? urls.map((url) => {
+          try {
+            const u = new URL(url);
+            return `  \\\\${u.hostname}@${u.port || "80"}\\DavWWWRoot\\dav`;
+          } catch {
+            return "";
+          }
+        }).filter(Boolean)
+      : ["  \\\\HOST@24442\\DavWWWRoot\\dav"]),
+    "",
+    "Same folder as /yard-share/. Win8 Homegroup PIN stays on that PC;",
+    "copy libraries into this DAV share to bridge Win10.",
+    "",
+    "Optional Samba (only if you still want \\\\HOST\\BlkSpace):",
     "",
     "Old laptop (XP / Vista / 7) — File Explorer or My Computer address bar:",
     ...(unc.length ? unc.map((row) => `  ${row}`) : ["  \\\\SABERTOOTH\\BlkSpace"]),
@@ -182,6 +201,7 @@ export function renderLanJson(
         href: stack.href,
       })),
       smb: lanSmbUnc(urls),
+      dav: urls.map((url) => `${url.replace(/\/$/, "")}/dav`),
       ping: "/console.html?who=NAME&game=GAME&box=linux&via=lan",
       linux: LINUX_ON_BOX.map((row) => ({
         box: row.box,

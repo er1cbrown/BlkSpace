@@ -14,6 +14,7 @@ import { createRtmpIngest } from "./rtmp-ingest.mjs";
 import { createConsoleLobby } from "./console-lobby.mjs";
 import { createTravelReports } from "./travel-reports.mjs";
 import { createHomeGroupStore } from "./homegroup.mjs";
+import { handleYardDav } from "./yard-dav.mjs";
 import { proxyOsrm, proxySearch } from "./maps-proxy.mjs";
 import { createPortfolio } from "./portfolio.mjs";
 import {
@@ -249,8 +250,11 @@ export function createApiHandler(env, { origins, development = false } = {}) {
         "access-control-allow-headers",
         "authorization, content-type",
       );
-      res.setHeader("access-control-allow-methods", "GET, POST, OPTIONS");
-      if (req.method === "OPTIONS") {
+      res.setHeader(
+        "access-control-allow-methods",
+        "GET, POST, PUT, DELETE, OPTIONS, PROPFIND, MKCOL",
+      );
+      if (req.method === "OPTIONS" && !path.startsWith("/dav")) {
         res.writeHead(204);
         res.end();
         return;
@@ -297,6 +301,11 @@ export function createApiHandler(env, { origins, development = false } = {}) {
           "cache-control": "no-store",
         });
         res.end(html);
+        return;
+      }
+
+      if (path === "/dav" || path.startsWith("/dav/")) {
+        await handleYardDav(req, res, { root: shareRoot(env), path });
         return;
       }
 

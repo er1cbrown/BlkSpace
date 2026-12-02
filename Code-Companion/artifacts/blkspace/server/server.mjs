@@ -53,7 +53,9 @@ export function createApp({ env = process.env, publicDir, origins } = {}) {
         url.pathname === "/lan.txt" ||
         url.pathname === "/lan.json" ||
         url.pathname === "/yard-share" ||
-        url.pathname.startsWith("/yard-share/")
+        url.pathname.startsWith("/yard-share/") ||
+        url.pathname === "/dav" ||
+        url.pathname.startsWith("/dav/")
       )
         return await api(req, res);
       if (req.method !== "GET" && req.method !== "HEAD")

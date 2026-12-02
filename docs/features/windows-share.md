@@ -1,10 +1,23 @@
 # Windows 10 laptop ↔ BlkSpace (not Homegroup)
 
-**Homegroup is gone on Windows 10** (removed in version 1803, 2018). You cannot join a Homegroup from that laptop. The replacement is **SMB**: a shared folder on the house host.
+**Homegroup is gone on Windows 10.** Use **BlkSpace WebDAV** (`/dav`) so Win8 and Win10 share the same folder without Samba.
 
 This is a **Tier 0** path: 4–8 GB Win10 laptop, no extra apps. File Explorer only.
 
-## On the Win10 laptop
+## Built-in BlkSpace share (use this)
+
+No Samba. Same `yard-share` folder over WebDAV:
+
+1. Start BlkSpace (`bun run console:host -- --dev`).
+2. On Windows 8 or 10: File Explorer → Computer → **Add a network location** →
+
+   `http://HOST:24442/dav`
+
+   Or address bar: `\\HOST@24442\DavWWWRoot\dav`
+
+3. Copy Homegroup libraries from the Win8 PC into that folder. Win10 sees the same files.
+
+## On the Win10 laptop (optional Samba)
 
 1. Wi-Fi or Ethernet on the **same switch** as the Sabertooth / Mac running BlkSpace.
 2. Settings → Network → set the profile to **Private**.

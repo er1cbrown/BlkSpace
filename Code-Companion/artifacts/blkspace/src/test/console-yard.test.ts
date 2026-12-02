@@ -102,6 +102,9 @@ describe("console yard", () => {
     expect(JSON.parse(renderLanJson(urls)).smb).toEqual([
       "\\\\192.168.1.20\\BlkSpace",
     ]);
+    expect(JSON.parse(renderLanJson(urls)).dav).toEqual([
+      "http://192.168.1.20:24442/dav",
+    ]);
   });
 
   it("links mp3s from music/ on the console page", () => {
