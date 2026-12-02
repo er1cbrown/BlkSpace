@@ -40,6 +40,7 @@ describe("console yard", () => {
     );
     expect(files.some((file) => file.path === "emp.txt")).toBe(true);
     expect(files.some((file) => file.path === "increased.txt")).toBe(true);
+    expect(files.some((file) => file.path === "msbd515-run.txt")).toBe(true);
     expect(
       files.find((file) => file.path === "emp.txt")?.body,
     ).toContain("Jessica Martinez San-Jose 165000");
