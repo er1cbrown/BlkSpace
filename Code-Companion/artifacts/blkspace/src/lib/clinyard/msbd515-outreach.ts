@@ -1,6 +1,6 @@
 /**
- * MSBD 515 diabetes outreach — study desk on BlkSpace Homework.
- * Course files stay on the student's machine. This is a prompt sheet, not a filled exam.
+ * Combined class desk: Files I/O salaries + MSBD 515 glue patients+visits.
+ * Toy rows only. Course CSVs and Canvas write-up stay with the student.
  */
 import {
   getNotebook,
@@ -11,88 +11,142 @@ import {
 export const MSBD515_NOTEBOOK_ID = "nb_msbd515_outreach";
 export const MSBD515_HOMEWORK_HREF = "/ide?program=msbd515";
 
+const COMBINE_PY = `
+import csv
+import io
+from collections import defaultdict
+
+EMP = """Alice Smith New-York 75000
+Bob Johnson Chicago 120000
+Jessica Martinez San-Jose 165000
+"""
+
+def raise_salaries(text, rate=0.015):
+    out = []
+    for line in text.strip().splitlines():
+        first, last, city, pay = line.split()
+        new_pay = float(pay) + float(pay) * rate
+        out.append(f"{first} {last} {city} {new_pay:.2f}")
+    return out
+
+print("increased.txt")
+for row in raise_salaries(EMP):
+    print(row)
+
+PATIENTS = """patient_id,insurance,clinic
+p1,Uninsured,North
+p2,Medicaid,South
+p3,Medicare,North
+p4,Private,South
+p5,Uninsured,South
+p6,Medicaid,North
+"""
+
+VISITS = """patient_id,visit_date,hba1c,glucose
+p1,2026-01-02,10.2,240
+p1,2026-06-01,9.4,210
+p2,2026-03-01,9.1,190
+p3,2026-02-01,7.2,130
+p4,2026-04-01,6.8,110
+p5,2026-05-01,,280
+p6,2026-01-15,8.0,160
+p6,2026-07-01,9.0,175
+"""
+
+def rows(text):
+    return list(csv.DictReader(io.StringIO(text)))
+
+people = {row["patient_id"]: row for row in rows(PATIENTS)}
+by_id = defaultdict(list)
+for visit in rows(VISITS):
+    by_id[visit["patient_id"]].append(visit)
+
+print("combined last visit with a real A1c")
+counts = defaultdict(lambda: {"n": 0, "high": 0})
+for pid, person in people.items():
+    visits = sorted(by_id[pid], key=lambda v: v["visit_date"])
+    last = None
+    for visit in visits:
+        if visit["hba1c"].strip():
+            last = visit
+    if last is None:
+        print(pid, person["insurance"], "no A1c (glucose", visits[-1]["glucose"] + ")")
+        continue
+    a1c = float(last["hba1c"])
+    high = a1c >= 9
+    counts[person["insurance"]]["n"] += 1
+    counts[person["insurance"]]["high"] += int(high)
+    print(pid, person["insurance"], "A1c", a1c, "uncontrolled" if high else "ok")
+
+print("share A1c >= 9 (complete cases, toy data)")
+for name in sorted(counts):
+    n = counts[name]["n"]
+    high = counts[name]["high"]
+    share = high / n if n else 0
+    print(f"{name}: {high}/{n} = {share:.0%}")
+`.trim();
+
 export function msbd515Notebook(): HomeworkNotebook {
   return {
     id: MSBD515_NOTEBOOK_ID,
-    title: "MSBD 515 diabetes outreach",
+    title: "Class desk: salaries + diabetes",
     updatedAt: new Date().toISOString(),
     cells: [
       {
         id: "m515_note",
         lang: "markdown",
         source: [
-          "# Diabetes outreach (study desk)",
+          "# Combined class desk",
           "",
-          "Two clinics. Leadership asks: in each **insurance** group, what share of **patients** has **HbA1c ≥ 9**? Where should outreach money go?",
+          "**Files I/O:** raise every salary in emp.txt by 1.5%, write increased.txt.",
+          "**MSBD 515:** glue people + checkups. Share with **HbA1c ≥ 9** by insurance. Help that group.",
           "",
-          "Put `patients.csv` and `visits.csv` in this folder. Rename the class notebook with your name. Write **your** Markdown. This page is not the Canvas upload.",
-          "",
-          "Kid version: glue people + checkups. Count who is 9 or higher. Help the group with the biggest share.",
+          "The Run cell uses **toy** rows so it works on BlkSpace. Swap in Canvas `patients.csv` / `visits.csv` / `emp.txt` for the real homework. This is not the Canvas upload.",
         ].join("\n"),
       },
       {
-        id: "m515_load",
-        lang: "python",
+        id: "m515_emp",
+        lang: "markdown",
         source: [
-          "from pathlib import Path",
+          "## Part A — emp.txt",
           "",
-          "patients_path = Path(\"patients.csv\")",
-          "visits_path = Path(\"visits.csv\")",
-          "print(\"patients\", patients_path.exists())",
-          "print(\"visits\", visits_path.exists())",
+          "Four words per line: first last city salary.",
+          "Ask for the path until the file opens (try/except loop).",
+          "new salary = old + old × 0.015.",
         ].join("\n"),
       },
       {
         id: "m515_clean",
         lang: "markdown",
         source: [
-          "## Clean before you count",
+          "## Part B — combine patients + visits",
           "",
-          "- Same spelling for `patient_id`, sex, insurance.",
-          "- Junk labs (`-1`, `999`, `-999`, `0` SBP) → missing, not real.",
-          "- One unit for glucose (mg/dL) and weight (kg).",
-          "- One visit per person (last visit with a real A1c is a fair default).",
-          "- Uncontrolled flag: `hba1c >= 9`.",
+          "Join on `patient_id`. Last visit with a real A1c. Junk (`-999`) is missing.",
+          "p5 has glucose but no A1c — that is the MNAR hint (sicker, no lab).",
         ].join("\n"),
       },
       {
-        id: "m515_py",
+        id: "m515_combine",
         lang: "python",
-        source: [
-          "# After you load with pandas:",
-          "# patients = pd.read_csv(\"patients.csv\")",
-          "# visits = pd.read_csv(\"visits.csv\")",
-          "# merged = visits.merge(patients, on=\"patient_id\", how=\"inner\")",
-          "# last = merged.sort_values(\"visit_date\").groupby(\"patient_id\").tail(1)",
-          "# last[\"uncontrolled\"] = last[\"hba1c\"] >= 9",
-          "# last.groupby(\"insurance\")[\"uncontrolled\"].mean()",
-          "print(\"load the CSVs, then uncomment the lines above\")",
-        ].join("\n"),
+        source: COMBINE_PY,
       },
       {
         id: "m515_mnar",
         lang: "markdown",
         source: [
-          "## MNAR (say it in your own words on Canvas)",
+          "## MNAR",
           "",
-          "**MCAR** — blanks by accident.",
-          "**MAR** — blanks follow things we already see (insurance, clinic).",
-          "**MNAR** — blanks follow the missing number itself.",
-          "",
-          "If people **without** A1c have **higher glucose**, the missing A1c was probably worse. Uninsured / rural often skip the lab. Counting only complete rows **undercounts** the groups that need help.",
+          "Blanks follow the missing number. If no A1c and glucose is high, the missing A1c was probably worse. Counting only complete rows undercounts Uninsured.",
         ].join("\n"),
       },
       {
         id: "m515_boss",
         lang: "markdown",
         source: [
-          "## What you tell leadership",
+          "## Canvas",
           "",
-          "A table: insurance group, n, share with A1c ≥ 9.",
-          "One sentence: which group (and clinic, if asked) gets outreach funds.",
-          "One caveat: missing A1c is probably MNAR, so the real rates are at least as high as your table.",
-          "",
-          "Turn in: Restart & Run All, then the `.ipynb` **and** HTML/PDF on Canvas. Not this BlkSpace file.",
+          "Restart & Run All on **your** notebook. Upload `.ipynb` + HTML/PDF.",
+          "Use this desk to see glue + 1.5% raise. Write the why in your own words.",
         ].join("\n"),
       },
     ],
@@ -101,6 +155,8 @@ export function msbd515Notebook(): HomeworkNotebook {
 
 export function ensureMsbd515Notebook(): HomeworkNotebook {
   const existing = getNotebook(MSBD515_NOTEBOOK_ID);
-  if (existing) return existing;
+  if (existing?.cells.some((cell) => cell.id === "m515_combine")) {
+    return existing;
+  }
   return saveNotebook(msbd515Notebook());
 }

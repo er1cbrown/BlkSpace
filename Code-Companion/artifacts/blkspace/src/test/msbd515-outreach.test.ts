@@ -15,8 +15,25 @@ describe("MSBD 515 outreach desk", () => {
     const text = notebook.cells.map((cell) => cell.source).join("\n");
     expect(text).toMatch(/HbA1c ≥ 9/);
     expect(text).toMatch(/MNAR/);
+    expect(text).toMatch(/0\.015/);
+    expect(text).toMatch(/combined last visit/);
     expect(text).not.toMatch(/26%/);
+    expect(
+      notebook.cells.find((cell) => cell.id === "m515_combine")?.source.length,
+    ).toBeLessThanOrEqual(8000);
     expect(MSBD515_HOMEWORK_HREF).toBe("/ide?program=msbd515");
+  });
+
+  it("replaces the old prompt-only desk with the combined cells", () => {
+    localStorage.removeItem(NOTEBOOK_STORE);
+    saveNotebook({
+      id: MSBD515_NOTEBOOK_ID,
+      title: "old",
+      updatedAt: new Date().toISOString(),
+      cells: [{ id: "m515_note", lang: "markdown", source: "old" }],
+    });
+    const next = ensureMsbd515Notebook();
+    expect(next.cells.some((cell) => cell.id === "m515_combine")).toBe(true);
   });
 
   it("opens one outreach notebook in Homework", () => {

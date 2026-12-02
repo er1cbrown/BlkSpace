@@ -78,7 +78,9 @@ export default function IdePage() {
       setTick((n) => n + 1);
       return;
     }
-    if (program !== "msbd515") return;
+    if (program !== "msbd515" && program !== "class" && program !== "files") {
+      return;
+    }
     const row = ensureMsbd515Notebook();
     setActiveId(row.id);
     setTick((n) => n + 1);

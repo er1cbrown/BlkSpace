@@ -95,13 +95,14 @@ export default function ClinyardPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">MSBD 515 diabetes outreach</CardTitle>
+            <CardTitle className="text-base">
+              Class desk: salaries + diabetes
+            </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-sm text-muted-foreground">
             <p>
-              Study desk: share of patients with HbA1c ≥ 9 by insurance. Put
-              the class CSVs next to the notebook. Canvas still wants your
-              own write-up.
+              Combined: 1.5% raise on emp.txt, then glue toy patients +
+              visits and count A1c ≥ 9. Canvas still wants your own notebook.
             </p>
             <Link href="/ide?program=msbd515">
               <Button type="button" size="sm">

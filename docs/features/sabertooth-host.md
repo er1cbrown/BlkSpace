@@ -41,7 +41,7 @@ Lobby seat **`who=sabertooth`**.
 ## What this box hosts (everything we wrote)
 
 - `/maps` routes and search through this box (`/api/maps/osrm`, `/api/maps/search`)
-- `/ide?program=msbd515` diabetes outreach study desk (class CSVs stay local)
+- `/ide?program=msbd515` class desk: emp.txt 1.5% raise + toy patients/visits combine
 - Shared road marks (`/api/maps/reports`) for every phone on the switch
 - `/console.html` lobby + 10 GameOS vs Linux moves
 - `/lan.json` `house.host` = sabertooth
