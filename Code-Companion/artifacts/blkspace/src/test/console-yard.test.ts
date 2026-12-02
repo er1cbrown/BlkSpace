@@ -35,6 +35,9 @@ describe("console yard", () => {
     expect(files.some((file) => file.path === "lan.txt")).toBe(true);
     expect(files.some((file) => file.path === "linux-vs-gameos.txt")).toBe(true);
     expect(files.some((file) => file.path === "house-linux.txt")).toBe(true);
+    expect(files.some((file) => file.path === "msbd515-outreach.txt")).toBe(
+      true,
+    );
     expect(renderPostTxt(SAMPLE_CONSOLE_POSTS[0]!)).toContain("laptop");
   });
 

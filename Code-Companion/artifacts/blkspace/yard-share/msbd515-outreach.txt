@@ -1,0 +1,9 @@
+MSBD 515 diabetes outreach — BlkSpace Homework
+/ide?program=msbd515
+/clinyard
+
+Glue patients.csv + visits.csv.
+Count patients with HbA1c >= 9 by insurance.
+Help the group with the biggest share.
+Missing A1c is often MNAR.
+Canvas wants YOUR notebook. This file is a study sheet.

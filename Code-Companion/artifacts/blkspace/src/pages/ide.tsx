@@ -29,6 +29,7 @@ import {
   ensureDrProgramNotebook,
   toPercentPy,
 } from "@/lib/clinyard/dr-program";
+import { ensureMsbd515Notebook } from "@/lib/clinyard/msbd515-outreach";
 
 const LANGS: { id: CellLang; label: string }[] = [
   { id: "python", label: "Python" },
@@ -71,8 +72,14 @@ export default function IdePage() {
   );
   useEffect(() => {
     const program = new URLSearchParams(search).get("program");
-    if (program !== "dr") return;
-    const row = ensureDrProgramNotebook();
+    if (program === "dr") {
+      const row = ensureDrProgramNotebook();
+      setActiveId(row.id);
+      setTick((n) => n + 1);
+      return;
+    }
+    if (program !== "msbd515") return;
+    const row = ensureMsbd515Notebook();
     setActiveId(row.id);
     setTick((n) => n + 1);
   }, [search]);

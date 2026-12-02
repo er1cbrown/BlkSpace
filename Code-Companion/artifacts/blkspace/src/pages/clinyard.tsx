@@ -93,6 +93,24 @@ export default function ClinyardPage() {
           </CardContent>
         </Card>
 
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">MSBD 515 diabetes outreach</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2 text-sm text-muted-foreground">
+            <p>
+              Study desk: share of patients with HbA1c ≥ 9 by insurance. Put
+              the class CSVs next to the notebook. Canvas still wants your
+              own write-up.
+            </p>
+            <Link href="/ide?program=msbd515">
+              <Button type="button" size="sm">
+                Open in Homework
+              </Button>
+            </Link>
+          </CardContent>
+        </Card>
+
         <div className="flex flex-wrap gap-2">
           {DRILL_MODES.map((chip) => (
             <Button
