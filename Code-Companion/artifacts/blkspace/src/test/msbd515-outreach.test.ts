@@ -17,8 +17,9 @@ describe("MSBD 515 outreach desk", () => {
     expect(text).toMatch(/HbA1c ≥ 9/);
     expect(text).toMatch(/MNAR/);
     expect(text).toMatch(/0\.015/);
-    expect(text).toMatch(/combined last visit/);
-    expect(text).toMatch(/Hannah Davis/);
+    expect(text).toMatch(/patients.csv/);
+    expect(text).toMatch(/visits.csv/);
+    expect(empRecords().some((row) => row.last === "Davis")).toBe(true);
     expect(empRecords()).toHaveLength(10);
     expect(
       empRecords().find((row) => row.last === "Martinez")?.increased,

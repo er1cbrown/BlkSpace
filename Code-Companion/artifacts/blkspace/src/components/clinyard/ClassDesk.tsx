@@ -17,9 +17,8 @@ export function ClassDesk() {
       </CardHeader>
       <CardContent className="space-y-3 text-sm text-muted-foreground">
         <p>
-          emp.txt is in here for real (10 people, +1.5%). Diabetes visits
-          on Homework are still a tiny demo until Canvas CSVs are in the
-          folder.
+          emp.txt (10 people, +1.5%), patients.csv, and visits.csv are in
+          yard-share. Homework Run glues the clinic files on patient_id.
         </p>
         <div className="overflow-x-auto rounded-md border">
           <table className="w-full text-left text-xs">

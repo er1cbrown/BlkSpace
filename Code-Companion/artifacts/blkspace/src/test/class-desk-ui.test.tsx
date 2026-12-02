@@ -9,6 +9,7 @@ describe("ClassDesk", () => {
         <ClassDesk />
       </Router>,
     );
+    expect(screen.getByText(/patients.csv/)).toBeTruthy();
     expect(screen.getByText("Jessica Martinez")).toBeTruthy();
     expect(screen.getByText("167475.00")).toBeTruthy();
     expect(screen.getByRole("link").getAttribute("href")).toBe(

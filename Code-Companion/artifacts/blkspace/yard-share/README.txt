@@ -9,3 +9,4 @@ Do not expect /maps, Nostr, or Iroh on the consoles.
 Linux vs GameOS: see linux-vs-gameos.txt and /console.html
 House 6 PC + 3 console Linux: see house-linux.txt
 MSBD 515 study desk: /ide?program=msbd515  msbd515-outreach.txt
+Class files: emp.txt patients.csv visits.csv increased.txt

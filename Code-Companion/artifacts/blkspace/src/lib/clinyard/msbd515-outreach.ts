@@ -1,6 +1,6 @@
 /**
- * Combined class desk: Files I/O salaries + MSBD 515 glue patients+visits.
- * Toy rows only. Course CSVs and Canvas write-up stay with the student.
+ * Combined class desk: emp.txt + yard-share patients.csv / visits.csv.
+ * Canvas write-up stays with the student.
  */
 import {
   getNotebook,
@@ -69,76 +69,68 @@ export function increasedFileBody(rate = 0.015): string {
 }
 
 const COMBINE_PY = `
-import csv
-import io
 from collections import defaultdict
+from pathlib import Path
+import csv
 
-EMP = """${EMP_LINES.join("\n")}
-"""
+JUNK = {-1, 999, -999, 9999}
 
-def raise_salaries(text, rate=0.015):
-    out = []
-    for line in text.strip().splitlines():
-        first, last, city, pay = line.split()
-        new_pay = float(pay) + float(pay) * rate
-        out.append(f"{first} {last} {city} {new_pay:.2f}")
-    return out
+def num(raw):
+    text = str(raw or "").strip()
+    if not text:
+        return None
+    try:
+        value = float(text)
+    except ValueError:
+        return None
+    if value in JUNK:
+        return None
+    return value
 
-print("increased.txt")
-for row in raise_salaries(EMP):
-    print(row)
+def table(path):
+    with path.open(newline="", encoding="utf-8") as handle:
+        return list(csv.DictReader(handle))
 
-PATIENTS = """patient_id,insurance,clinic
-p1,Uninsured,North
-p2,Medicaid,South
-p3,Medicare,North
-p4,Private,South
-p5,Uninsured,South
-p6,Medicaid,North
-"""
+root = Path(".")
+emp_path = root / "emp.txt"
+print("emp.txt", emp_path.exists(), "lines", sum(1 for _ in emp_path.open()) if emp_path.exists() else 0)
 
-VISITS = """patient_id,visit_date,hba1c,glucose
-p1,2026-01-02,10.2,240
-p1,2026-06-01,9.4,210
-p2,2026-03-01,9.1,190
-p3,2026-02-01,7.2,130
-p4,2026-04-01,6.8,110
-p5,2026-05-01,,280
-p6,2026-01-15,8.0,160
-p6,2026-07-01,9.0,175
-"""
+patients = table(root / "patients.csv")
+visits = table(root / "visits.csv")
+print("patients", len(patients), "visits", len(visits))
 
-def rows(text):
-    return list(csv.DictReader(io.StringIO(text)))
+people = {}
+for row in patients:
+    pid = (row.get("patient_id") or "").strip()
+    if pid:
+        people[pid] = row
 
-people = {row["patient_id"]: row for row in rows(PATIENTS)}
 by_id = defaultdict(list)
-for visit in rows(VISITS):
-    by_id[visit["patient_id"]].append(visit)
+for row in visits:
+    by_id[(row.get("patient_id") or "").strip()].append(row)
 
-print("combined last visit with a real A1c")
-counts = defaultdict(lambda: {"n": 0, "high": 0})
+counts = defaultdict(lambda: {"n": 0, "high": 0, "missing": 0})
 for pid, person in people.items():
-    visits = sorted(by_id[pid], key=lambda v: v["visit_date"])
+    ins = (person.get("insurance") or "unknown").strip().title() or "Unknown"
+    ordered = sorted(by_id[pid], key=lambda row: row.get("visit_date") or "")
     last = None
-    for visit in visits:
-        if visit["hba1c"].strip():
-            last = visit
+    for row in ordered:
+        if num(row.get("hba1c")) is not None:
+            last = row
     if last is None:
-        print(pid, person["insurance"], "no A1c (glucose", visits[-1]["glucose"] + ")")
+        counts[ins]["missing"] += 1
         continue
-    a1c = float(last["hba1c"])
-    high = a1c >= 9
-    counts[person["insurance"]]["n"] += 1
-    counts[person["insurance"]]["high"] += int(high)
-    print(pid, person["insurance"], "A1c", a1c, "uncontrolled" if high else "ok")
+    a1c = num(last.get("hba1c"))
+    counts[ins]["n"] += 1
+    counts[ins]["high"] += int(a1c >= 9)
 
-print("share A1c >= 9 (complete cases, toy data)")
+print("last real A1c, share >= 9 (complete cases)")
 for name in sorted(counts):
     n = counts[name]["n"]
     high = counts[name]["high"]
+    miss = counts[name]["missing"]
     share = high / n if n else 0
-    print(f"{name}: {high}/{n} = {share:.0%}")
+    print(f"{name}: {high}/{n} = {share:.0%}  missing A1c {miss}")
 `.trim();
 
 export function msbd515Notebook(): HomeworkNotebook {
@@ -156,7 +148,7 @@ export function msbd515Notebook(): HomeworkNotebook {
           "**Files I/O:** raise every salary in emp.txt by 1.5%, write increased.txt.",
           "**MSBD 515:** glue people + checkups. Share with **HbA1c ≥ 9** by insurance. Help that group.",
           "",
-          "`emp.txt` on this desk is the **real assignment sample** (10 people). Diabetes glue still uses tiny demo visits until you drop Canvas `patients.csv` / `visits.csv` in the folder.",
+          "`emp.txt`, `patients.csv`, and `visits.csv` live in yard-share. Homework Run uses that folder. Canvas still wants your own notebook.",
         ].join("\n"),
       },
       {
@@ -176,8 +168,7 @@ export function msbd515Notebook(): HomeworkNotebook {
         source: [
           "## Part B — combine patients + visits",
           "",
-          "Join on `patient_id`. Last visit with a real A1c. Junk (`-999`) is missing.",
-          "p5 has glucose but no A1c — that is the MNAR hint (sicker, no lab).",
+          "Join `patients.csv` + `visits.csv` on `patient_id`. Last visit with a real A1c. Junk (`-999`, `999`) is missing.",
         ].join("\n"),
       },
       {
@@ -211,6 +202,8 @@ export function msbd515Notebook(): HomeworkNotebook {
 export function ensureMsbd515Notebook(): HomeworkNotebook {
   const existing = getNotebook(MSBD515_NOTEBOOK_ID);
   const text = existing?.cells.map((cell) => cell.source).join("\n") ?? "";
-  if (existing && text.includes("Hannah Davis")) return existing;
+  if (existing && text.includes("patients.csv") && text.includes("visits.csv")) {
+    return existing;
+  }
   return saveNotebook(msbd515Notebook());
 }

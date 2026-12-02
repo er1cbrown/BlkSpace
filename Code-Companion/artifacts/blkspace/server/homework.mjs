@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { existsSync } from "node:fs";
 import { mkdtemp, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -41,10 +42,14 @@ export async function runHomeworkCell(lang, source) {
   let last = null;
   for (const bin of bins) {
     try {
+      const share =
+        process.env.BLKSPACE_YARD_SHARE ||
+        path.join(process.cwd(), "yard-share");
       const { stdout, stderr } = await exec(bin, [file], {
         timeout: 8000,
         maxBuffer: 256 * 1024,
         windowsHide: true,
+        cwd: existsSync(share) ? share : dir,
       });
       await rm(dir, { recursive: true, force: true });
       const out = [stdout, stderr].filter(Boolean).join("\n").trim();
