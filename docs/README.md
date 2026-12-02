@@ -63,6 +63,7 @@ BlkSpace has **50+ docs**. Most people only need **one file** from each column:
 | Linux on softmodded boxes | [`features/linux-on-console.md`](features/linux-on-console.md) — PS3 OtherOS, OG Xbox Cromwell, PS2 Slim frno7; 10 GameOS vs Linux moves |
 | Pi inside PS3 Slim | [`features/pi-inside-ps3-slim.md`](features/pi-inside-ps3-slim.md) — 2.5″ × 9.5 mm bay; Zero 2 W only; Pi 5 stays outside |
 | Sabertooth host | [`features/sabertooth-host.md`](features/sabertooth-host.md) — broken ASUS Sabertooth PC hosts BlkSpace headless |
+| Windows 10 share | [`features/windows-share.md`](features/windows-share.md) — no Homegroup; map `\\HOST\BlkSpace` |
 | Halo / Kai / Insignia research | [`features/already-exists-halo-kai-insignia.md`](features/already-exists-halo-kai-insignia.md) — OpenCE/Chupathingy, PS3 GameOS port, XBSlink, closed Insignia |
 
 ### Yard release to students

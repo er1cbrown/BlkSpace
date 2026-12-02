@@ -1,0 +1,24 @@
+BlkSpace Windows share (SMB)
+Windows 10/11: Homegroup was removed in 1803. Use SMB (same idea: shared folder).
+
+Old laptop (XP / Vista / 7) — File Explorer or My Computer address bar:
+  \\10.0.0.96\BlkSpace
+  XP: Start → Run → that UNC. Map Network Drive if you want a letter.
+  Workgroup name: WORKGROUP (not a Homegroup password).
+  If XP cannot see it: on the host enable SMB1 (NT1) in smb-BlkSpace.conf.
+
+Win10 laptop: Settings → Network → Private. File Explorer address bar → UNC.
+  Do not look for Homegroup in Control Panel. It is gone.
+
+This Linux/Mac host (Samba):
+  sudo apt install samba
+  sudo cp yard-share/smb-BlkSpace.conf /etc/samba/smb.conf.d/
+  sudo systemctl restart smbd nmbd
+  share path: yard-share
+
+Mount a Windows PC share on this host:
+  sudo mkdir -p /mnt/windows
+  sudo mount -t cifs //WINDOWS-PC/Users /mnt/windows -o guest,vers=3.0
+  or: -o username=YOU,vers=3.0
+
+House LAN only. Guest SMB is not for the public internet.

@@ -62,6 +62,76 @@ export function lanHttpUrls(
   return [...new Set(urls)].sort();
 }
 
+/** Windows Explorer UNC for the yard-share. Homegroup is gone; this is SMB. */
+export function lanSmbUnc(urls: readonly string[], share = "BlkSpace"): string[] {
+  const out: string[] = [];
+  for (const url of urls) {
+    try {
+      const host = new URL(url).hostname;
+      if (!host) continue;
+      out.push(`\\\\${host}\\${share}`);
+    } catch {
+      /* skip */
+    }
+  }
+  return [...new Set(out)];
+}
+
+export function renderSambaConf(sharePath: string): string {
+  return `[global]
+   workgroup = WORKGROUP
+   server string = BlkSpace yard
+   map to guest = Bad User
+   # XP / old Win7: uncomment the next two lines (SMB1 is weak; house LAN only)
+   # server min protocol = NT1
+   # ntlm auth = yes
+
+[BlkSpace]
+   path = ${sharePath}
+   comment = BlkSpace yard-share (SMB, not Homegroup)
+   browseable = yes
+   read only = no
+   guest ok = yes
+   force user = ${process.env.USER || "blkspace"}
+   create mask = 0664
+   directory mask = 0775
+`;
+}
+
+export function renderWindowsShareSheet(
+  urls: readonly string[],
+  sharePath = "yard-share",
+): string {
+  const unc = lanSmbUnc(urls);
+  return [
+    "BlkSpace Windows share (SMB)",
+    "Windows 10/11: Homegroup was removed in 1803. Use SMB (same idea: shared folder).",
+    "",
+    "Old laptop (XP / Vista / 7) — File Explorer or My Computer address bar:",
+    ...(unc.length ? unc.map((row) => `  ${row}`) : ["  \\\\SABERTOOTH\\BlkSpace"]),
+    "  XP: Start → Run → that UNC. Map Network Drive if you want a letter.",
+    "  Workgroup name: WORKGROUP (not a Homegroup password).",
+    "  If XP cannot see it: on the host enable SMB1 (NT1) in smb-BlkSpace.conf.",
+    "",
+    "Win10 laptop: Settings → Network → Private. File Explorer address bar → UNC.",
+    "  Do not look for Homegroup in Control Panel. It is gone.",
+    "",
+    "This Linux/Mac host (Samba):",
+    "  sudo apt install samba",
+    "  sudo cp yard-share/smb-BlkSpace.conf /etc/samba/smb.conf.d/",
+    "  sudo systemctl restart smbd nmbd",
+    `  share path: ${sharePath}`,
+    "",
+    "Mount a Windows PC share on this host:",
+    "  sudo mkdir -p /mnt/windows",
+    "  sudo mount -t cifs //WINDOWS-PC/Users /mnt/windows -o guest,vers=3.0",
+    "  or: -o username=YOU,vers=3.0",
+    "",
+    "House LAN only. Guest SMB is not for the public internet.",
+    "",
+  ].join("\n");
+}
+
 export function renderLanTxt(
   urls: readonly string[],
   seats: readonly LobbySeat[] = [],
@@ -70,7 +140,9 @@ export function renderLanTxt(
     "BlkSpace LAN",
     ...urls.map((url) => `${url}/console.html`),
     ...urls.map((url) => `${url}/yard-share/`),
+    ...lanSmbUnc(urls),
     "Phone maps: /maps on a modern browser.",
+    "Old Windows: \\\\HOST\\BlkSpace  (Homegroup does not join Linux)",
     "Lobby (System Link stays in the game):",
     ...seats.map(
       (seat) => `${seat.who} ${seat.box} ${seat.via || "lan"} ${seat.game}`,
@@ -104,6 +176,7 @@ export function renderLanJson(
         name: stack.name,
         href: stack.href,
       })),
+      smb: lanSmbUnc(urls),
       ping: "/console.html?who=NAME&game=GAME&box=linux&via=lan",
       linux: LINUX_ON_BOX.map((row) => ({
         box: row.box,
@@ -443,7 +516,7 @@ export const HOUSE_LINUX = {
     "Host is the Sabertooth: bun run console:host -- --dev → http://SABERTOOTH:24442/",
     "Phones open /maps on that URL. Routes and cop pins share this box.",
     "Clients GET /console.html?who=NAME&game=homebrew&box=linux&via=lan on the Sabertooth",
-    "FTP/SMB/SSH to the Sabertooth yard-share",
+    "FTP/SMB/SSH to the Sabertooth yard-share  (Windows: \\\\SABERTOOTH\\BlkSpace)",
     "Chupathingy on pc1–pc5: YOUR Halo maps",
     "3 console Linux: lobby clients only. Reboot GameOS/BIOS for retail LAN",
     "Pi (pc6) is spare, not required inside the PS3 Slim",
@@ -463,6 +536,7 @@ export function renderPiHostSheet(urls: readonly string[]): string {
       `${url}/lan.json`,
       `${url}/yard-share/`,
     ]),
+    ...lanSmbUnc(urls),
     "",
     `Clients: ${primary}/console.html?who=weix&game=homebrew&box=linux&via=lan`,
     ...HOUSE_LINUX.together,
@@ -585,7 +659,7 @@ ${
 </head>
 <body>
   <h1>BlkSpace console yard</h1>
-  <p>PS3 browser: this page. Files: <a href="/yard-share/">/yard-share/</a>. PS2 / Xbox: FTP or SMB the same folder. Maps stay on a phone or laptop.</p>
+  <p>PS3 browser: this page. Files: <a href="/yard-share/">/yard-share/</a>. PS2 / Xbox / Windows: FTP or SMB the same folder (Windows Explorer \\\\HOST\\BlkSpace). Homegroup is gone. Maps stay on a phone or laptop.</p>
   <p>This page is a lobby. Same-family LAN only: PS2 with PS2, Xbox with Xbox, PSP ad-hoc with PSP. BlkSpace hosts this directory. The match still runs in XLink, XBSlink, Insignia, or the game.</p>
 ${lan}
   <h2>On the switch</h2>
@@ -789,6 +863,7 @@ export function yardShareFiles(
         "House 6 PC + 3 console Linux: see house-linux.txt",
         "MSBD 515 study desk: /ide?program=msbd515  msbd515-outreach.txt",
         "Class files: emp.txt patients.csv visits.csv increased.txt",
+        "Windows laptop: windows-homegroup.txt  \\\\HOST\\BlkSpace",
         "",
       ].join("\n"),
     },
@@ -878,6 +953,16 @@ export function yardShareFiles(
         "This is the house save, not the Canvas upload.",
         "",
       ].join("\n"),
+    },
+    {
+      path: "windows-homegroup.txt",
+      body: renderWindowsShareSheet(urls),
+    },
+    {
+      path: "smb-BlkSpace.conf",
+      body: renderSambaConf(
+        process.env.BLKSPACE_SHARE || "/var/lib/blkspace/yard-share",
+      ),
     },
   ];
   for (const post of posts) {

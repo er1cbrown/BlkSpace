@@ -46,6 +46,7 @@ Lobby seat **`who=sabertooth`**.
 - `/console.html` lobby + 10 GameOS vs Linux moves
 - `/lan.json` `house.host` = sabertooth
 - `/yard-share/` posts, music, `house-linux.txt`
+- Windows 10 laptop: `\\SABERTOOTH\BlkSpace` (SMB). Homegroup does not exist on Win10.
 - Optional **Kai / XBSlink** on the same NIC (pcap needs the Realtek, not a Wi-Fi dongle)
 - Chupathingy **can** run here if RAM ≥4 GB; otherwise leave Halo CE on pc1–pc5
 

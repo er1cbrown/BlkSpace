@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   isSafeSharePath,
   lanHttpUrls,
+  lanSmbUnc,
   musicSharePaths,
   parseLobbySeat,
   yardPingPath,
@@ -41,6 +42,10 @@ describe("console yard", () => {
     expect(files.some((file) => file.path === "emp.txt")).toBe(true);
     expect(files.some((file) => file.path === "increased.txt")).toBe(true);
     expect(files.some((file) => file.path === "msbd515-run.txt")).toBe(true);
+    expect(files.some((file) => file.path === "windows-homegroup.txt")).toBe(
+      true,
+    );
+    expect(files.some((file) => file.path === "smb-BlkSpace.conf")).toBe(true);
     expect(
       files.find((file) => file.path === "emp.txt")?.body,
     ).toContain("Jessica Martinez San-Jose 165000");
@@ -82,11 +87,17 @@ describe("console yard", () => {
       24442,
     );
     expect(urls).toEqual(["http://192.168.1.20:24442"]);
+    expect(lanSmbUnc(urls)).toEqual(["\\\\192.168.1.20\\BlkSpace"]);
     const html = renderConsoleHtml(SAMPLE_CONSOLE_POSTS, urls);
     expect(html).toContain("http://192.168.1.20:24442/console.html");
+    expect(html).toContain("Homegroup is gone");
     expect(renderLanTxt(urls)).toContain(
       "http://192.168.1.20:24442/yard-share/",
     );
+    expect(renderLanTxt(urls)).toContain("\\\\192.168.1.20\\BlkSpace");
+    expect(JSON.parse(renderLanJson(urls)).smb).toEqual([
+      "\\\\192.168.1.20\\BlkSpace",
+    ]);
   });
 
   it("links mp3s from music/ on the console page", () => {
