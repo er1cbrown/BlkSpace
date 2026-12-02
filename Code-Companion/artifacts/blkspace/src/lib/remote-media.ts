@@ -42,11 +42,10 @@ export async function uploadHostedMedia(file: File): Promise<string | null> {
 
   // Static previews and explicitly unconfigured hosts keep browser-local storage.
   // A configured provider's failure must never look like a successful local save.
-  if (import.meta.env.DEV && res.status === 404) return null;
+  if (res.status === 404) return null;
   const body = (await res.json().catch(() => null)) as
     (Partial<UploadTarget> & { ok?: boolean; error?: string }) | null;
   if (
-    import.meta.env.DEV &&
     res.status === 503 &&
     (body?.error === "stream not configured" ||
       body?.error === "r2 not configured" ||

@@ -203,9 +203,14 @@ export function PostComposer({
 
     const tauri = isTauri();
     const token = getSessionToken();
-    if (tauri && !token) {
-      toast.error("Sign in to attach files in the desktop app");
-      return;
+    if (tauri && !token && !opts?.videoOnly) {
+      const onlyVideo = Array.from(list).every(
+        (file) => mediaKindFromFile(file) === "video",
+      );
+      if (!onlyVideo) {
+        toast.error("Sign in to attach files in the desktop app");
+        return;
+      }
     }
 
     setUploading(true);
@@ -233,7 +238,17 @@ export function PostComposer({
       ]);
 
       try {
-        if (tauri && token) {
+        if (kind === "video") {
+          const hosted = await uploadVideoFile(file);
+          setPending((prev) =>
+            prev.map((p) =>
+              p.previewUrl === previewUrl
+                ? { ...p, hash: hosted, status: "ready" as const }
+                : p,
+            ),
+          );
+          toast.success(`${file.name} uploaded`);
+        } else if (tauri && token) {
           const b64 = await fileToBase64(file);
           const info = await tauriUploadBlob(token, b64, file.name);
           setPending((prev) =>
@@ -250,16 +265,6 @@ export function PostComposer({
           }
         } else if (kind === "image") {
           const hosted = await uploadImageFile(file);
-          setPending((prev) =>
-            prev.map((p) =>
-              p.previewUrl === previewUrl
-                ? { ...p, hash: hosted, status: "ready" as const }
-                : p,
-            ),
-          );
-          toast.success(`${file.name} uploaded`);
-        } else if (kind === "video") {
-          const hosted = await uploadVideoFile(file);
           setPending((prev) =>
             prev.map((p) =>
               p.previewUrl === previewUrl

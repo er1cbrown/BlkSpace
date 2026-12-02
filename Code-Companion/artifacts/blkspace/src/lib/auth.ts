@@ -60,14 +60,22 @@ function webSecretStorage(): Storage {
   return sessionStorage;
 }
 
+/** Mint a tab key so a guest can still sign a yard upload. */
+export function ensureWebSigningKey(): string {
+  const existing = webSecretStorage().getItem(SECRET_KEY);
+  if (existing) return existing;
+  const { nsecHex } = createNostrIdentity();
+  webSecretStorage().setItem(SECRET_KEY, nsecHex);
+  return nsecHex;
+}
+
 /** Sign a NIP-98 HTTP proof. The private key stays in the current browser. */
 export function createHttpAuthHeader(
   url: string,
   method: string,
   body: string | Uint8Array,
 ): string {
-  const secret = webSecretStorage().getItem(SECRET_KEY);
-  if (!secret) throw new Error("Sign in again to save posts or upload media.");
+  const secret = ensureWebSigningKey();
   const payload =
     typeof body === "string" ? new TextEncoder().encode(body) : body;
   const event = finalizeEvent(

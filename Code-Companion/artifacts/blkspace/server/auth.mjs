@@ -2,6 +2,40 @@ import { createHash } from "node:crypto";
 import { verifyEvent } from "nostr-tools/pure";
 import { HttpError } from "./http.mjs";
 
+const LOOPBACK = new Set(["localhost", "127.0.0.1", "::1"]);
+
+function originPort(url) {
+  if (url.port) return url.port;
+  return url.protocol === "https:" ? "443" : "80";
+}
+
+export function originAllowed(signedOrigin, origins) {
+  const list = Array.isArray(origins) ? origins : [];
+  if (list.includes(signedOrigin)) return true;
+  let signed;
+  try {
+    signed = new URL(signedOrigin);
+  } catch {
+    return false;
+  }
+  for (const item of list) {
+    try {
+      const allowed = new URL(item);
+      if (allowed.origin === signed.origin) return true;
+      if (
+        LOOPBACK.has(signed.hostname) &&
+        LOOPBACK.has(allowed.hostname) &&
+        originPort(signed) === originPort(allowed)
+      ) {
+        return true;
+      }
+    } catch {
+      /* skip */
+    }
+  }
+  return false;
+}
+
 /** NIP-98 proof binds a signed-in key to this exact URL, method and JSON payload. */
 export function authenticate(req, raw, origins) {
   try {
@@ -28,7 +62,7 @@ export function authenticate(req, raw, origins) {
       throw new Error();
     const url = new URL(tag("u"));
     if (
-      !origins.includes(url.origin) ||
+      !originAllowed(url.origin, origins) ||
       url.pathname + url.search !== req.url ||
       url.hash ||
       url.username ||

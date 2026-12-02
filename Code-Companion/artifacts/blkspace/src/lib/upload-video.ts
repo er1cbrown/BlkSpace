@@ -57,9 +57,8 @@ export async function uploadVideoFile(file: File): Promise<string> {
   try {
     const hosted = await uploadHostedMedia(file);
     if (hosted) return hosted;
-  } catch (err) {
-    const message = err instanceof Error ? err.message : "";
-    if (message.startsWith("Sign in")) throw err;
+  } catch {
+    /* Stream/R2 off or blocked — yard on this host still takes the file. */
   }
   return postYardVideo(file);
 }

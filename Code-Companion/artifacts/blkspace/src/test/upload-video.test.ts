@@ -81,13 +81,17 @@ describe("video upload", () => {
     expect(fetchMock).toHaveBeenCalled();
   });
 
-  it("asks the member to sign in and does not store a local copy", async () => {
+  it("uses the yard when Stream asks the member to sign in", async () => {
     vi.mocked(uploadHostedMedia).mockRejectedValue(
       new Error("Sign in again to save posts or upload media."),
     );
-    const fetchMock = vi.fn();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(Response.json({ ok: true, url: yardUrl }));
     vi.stubGlobal("fetch", fetchMock);
-    await expect(uploadVideoFile(file)).rejects.toThrow(/Sign in/);
-    expect(fetchMock).not.toHaveBeenCalled();
+    await expect(uploadVideoFile(file)).resolves.toBe(
+      `${window.location.origin}${yardUrl}`,
+    );
+    expect(fetchMock).toHaveBeenCalled();
   });
 });
