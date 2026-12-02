@@ -16,10 +16,11 @@ describe("merged gap hypotheses", () => {
       "H5",
     ]);
     const text = renderGapHypothesesTxt();
-    expect(text).toMatch(/\/dav/);
-    expect(text).toMatch(/sendme/i);
-    expect(text).toMatch(/HbA1c/);
-    expect(text).toMatch(/QPU/);
+    expect(text).toMatch(/yard-dav/);
+    expect(text).toMatch(/sendme-iroh-transfer/);
+    expect(text).toMatch(/amalgamation-feature-gap/);
+    expect(text).toMatch(/msbd515-run/);
+    expect(GAP_HYPOTHESES.every((row) => row.source.includes("/"))).toBe(true);
     expect(GAPS_HREF).toBe("/ide?program=gaps");
     expect(gapsNotebook().cells[0]?.source).toMatch(/Merge/);
   });

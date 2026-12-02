@@ -987,12 +987,12 @@ export function yardShareFiles(
     {
       path: "bridge-gap-hypotheses.txt",
       body: [
-        "Merged hypotheses (ClinYard /ide?program=gaps)",
-        "H1 Win8 Homegroup ↛ Win10. Bridge: /dav",
-        "H2 Sendme = one ticket. DAV = house folder.",
-        "H3 IM precision: A1c>=9 + MNAR. Not a QPU.",
-        "H4 Quantum may help molecules later. Not clinic.",
-        "H5 Copy Win8 libraries into /dav. PIN stays Win8.",
+        "Merged hypotheses from project files (/ide?program=gaps)",
+        "H1 windows-share.md + yard-dav.mjs  /dav",
+        "H2 sendme-iroh-transfer.md + ieee-features-review.md  Yard no hole-punch",
+        "H3 amalgamation-feature-gap…md  WB earn, no cash-out",
+        "H4 same doc  stories mock, live not started",
+        "H5 msbd515-run.txt  A1c table; no quantum in repo",
         "",
       ].join("\n"),
     },

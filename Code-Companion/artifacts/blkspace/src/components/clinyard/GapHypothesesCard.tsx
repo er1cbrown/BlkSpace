@@ -25,7 +25,7 @@ export function GapHypothesesCard() {
               <tr className="border-b">
                 <th className="p-2">Id</th>
                 <th className="p-2">Gap</th>
-                <th className="p-2">Bridge</th>
+                <th className="p-2">Source</th>
               </tr>
             </thead>
             <tbody>
@@ -33,7 +33,7 @@ export function GapHypothesesCard() {
                 <tr key={row.id} className="border-b last:border-0">
                   <td className="p-2 text-foreground">{row.id}</td>
                   <td className="p-2">{row.gap}</td>
-                  <td className="p-2">{row.bridge}</td>
+                  <td className="p-2">{row.source}</td>
                 </tr>
               ))}
             </tbody>

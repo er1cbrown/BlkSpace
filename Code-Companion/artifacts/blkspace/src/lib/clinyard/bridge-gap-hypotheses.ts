@@ -1,6 +1,5 @@
 /**
- * One table: house file bridge, sendme vs DAV, internal-medicine
- * precision care vs quantum. Hypotheses we can test, not slogans.
+ * Gap hypotheses copied from repo docs and code, not invented.
  */
 import {
   getNotebook,
@@ -18,53 +17,59 @@ export type GapHypothesis = {
   bridge: string;
   test: string;
   not: string;
+  source: string;
 };
 
 export const GAP_HYPOTHESES: GapHypothesis[] = [
   {
     id: "H1",
-    gap: "Win8 Homegroup does not join Win10",
+    gap: "Win10 has no Homegroup; Win8 still does",
     hypothesis:
-      "If both PCs map BlkSpace /dav, they share one folder without Homegroup or Samba.",
-    bridge: "http://HOST:24442/dav  and  \\\\HOST@24442\\DavWWWRoot\\dav",
-    test: "Copy a file on Win8 DAV; it appears on Win10 DAV and /yard-share/.",
-    not: "Control Panel Homegroup on Windows 10",
+      "Built-in WebDAV /dav is the house folder. Win8 and Win10 both map it. Homegroup PIN stays Win8↔Win8.",
+    bridge: "server/yard-dav.mjs  GET/PUT/PROPFIND /dav  → yard-share/",
+    test: "cloud.test.mjs BlkSpace WebDAV share; windows-share.md Add a network location",
+    not: "Control Panel Homegroup on Windows 10 (homegroup-oss.md)",
+    source: "docs/features/windows-share.md · docs/features/homegroup-oss.md · server/yard-dav.mjs",
   },
   {
     id: "H2",
-    gap: "Sendme is a ticket, not a drive letter",
+    gap: "In-app sendme hole-punch is off on Yard",
     hypothesis:
-      "Sendme moves one blob (iroh). DAV is the house library. Same yard-share pile can feed both.",
-    bridge: "WeixNet Sendme card + /dav. Optional WEIXNET_OUTBOX=yard-share.",
-    test: "sendme on PATH; ticket receive equals the DAV file bytes.",
-    not: "sendme as a Homegroup replacement in Explorer",
+      "Default Yard binary has no Iroh. File tickets are sendme CLI or Full iroh-net. That is not a mapped drive.",
+    bridge: "docs/features/sendme-iroh-transfer.md; WeixNet SendmeLaneCard; weixnet.mjs sendme on PATH",
+    test: "ieee-features-review.md §4.5 Live P2P hole-punch in-app = N; §6.5 non-claim",
+    not: "cargo add sendme; Yard students evaluated as Full P2P",
+    source: "docs/features/sendme-iroh-transfer.md · docs/ieee-features-review.md",
   },
   {
     id: "H3",
-    gap: "Internal medicine precision vs missing labs",
+    gap: "Biggest amalgamation thesis risk: earn WB, no external convert",
     hypothesis:
-      "Uncontrolled diabetes (HbA1c ≥ 9) is worse in uninsured/Medicaid, and missing A1c is MNAR, so the true gap is larger than complete-case tables.",
-    bridge: "MSBD 515 desk: /ide?program=msbd515  yard-share patients.csv + visits.csv",
-    test: "Last real A1c by insurance + missingness by payer (already run on this host).",
-    not: "A quantum computer choosing insulin",
+      "Creators can earn WeixBucks but cannot cash out or sell subscriptions. Earn dashboard is the beta bridge; BlkCoin is Phase 4.",
+    bridge: "amalgamation-feature-gap-and-mobile-roadmap.md §3 monetization table",
+    test: "Wallet cash-out off; marketplace stub; no subscriptions",
+    not: "Guaranteed token returns (ieee §4.4 O)",
+    source: "docs/amalgamation-feature-gap-and-mobile-roadmap.md · docs/ieee-features-review.md",
   },
   {
     id: "H4",
-    gap: "Quantum computing vs clinic precision medicine",
+    gap: "Stories mock + live not started",
     hypothesis:
-      "QPUs may help small-molecule simulation later. They do not close IM gaps (access, labs, outreach). Quantum-inspired GPU code is still classical.",
-    bridge: "Keep quantum on the study desk. Keep clinic on A1c + insurance + MNAR.",
-    test: "No QPU in the care path. Papers stay in research; MSBD numbers stay in the notebook.",
-    not: "Quantum EHR / quantum diagnosis",
+      "StoryStrip is hardcoded handles. Live streaming is ⛔ Phase 5+. Hide or wire stories before beta so the amalgamation does not look broken.",
+    bridge: "amalgamation §2.1 TikTok live ⛔; §2 stories 🟡; ieee §6.1 native live ingest non-claim",
+    test: "StoryStrip still mock; no RTMP as student default",
+    not: "TikTok-class native live on Yard MSI",
+    source: "docs/amalgamation-feature-gap-and-mobile-roadmap.md",
   },
   {
     id: "H5",
-    gap: "Win8 libraries sit on Homegroup; BlkSpace sits on the host",
+    gap: "Clinic desk is MSBD 515 CSVs; quantum medicine is not in the tree",
     hypothesis:
-      "Copy Win8 Homegroup libraries into /dav (BlkSpace file sharing). Win10 reads the same share. Homegroup PIN stays Win8↔Win8.",
-    bridge: "Built-in /dav PUT/PROPFIND. Samba is optional.",
-    test: "PUT /dav/from-win8.txt then GET from the other PC.",
-    not: "Mounting //WIN8/Users unless someone still wants cifs",
+      "patients.csv + visits.csv + msbd515-run.txt are the IM precision numbers (A1c ≥ 9 by insurance, MNAR). No project file implements a QPU care path.",
+    bridge: "/ide?program=msbd515 · yard-share/patients.csv · yard-share/msbd515-run.txt",
+    test: "msbd515-run.txt Uninsured 27% Medicaid 22%; grep quantum in docs/features = none",
+    not: "Quantum EHR / QPU insulin choice as a BlkSpace feature",
+    source: "yard-share/msbd515-run.txt · src/lib/clinyard/msbd515-outreach.ts",
   },
 ];
 
@@ -78,6 +83,7 @@ export function renderGapHypothesesTxt(): string {
       `    Bridge: ${row.bridge}`,
       `    Test: ${row.test}`,
       `    Not: ${row.not}`,
+      `    Source: ${row.source}`,
       "",
     ]),
   ].join("\n");
@@ -105,6 +111,7 @@ export function gapsNotebook(): HomeworkNotebook {
 
 export function ensureGapsNotebook(): HomeworkNotebook {
   const existing = getNotebook(GAPS_NOTEBOOK_ID);
-  if (existing) return existing;
+  const text = existing?.cells.map((cell) => cell.source).join("\n") ?? "";
+  if (existing && text.includes("amalgamation-feature-gap")) return existing;
   return saveNotebook(gapsNotebook());
 }
