@@ -3,14 +3,15 @@
  * them. Cloudflare Stream is used when it is configured. This store is the
  * path when it is not.
  */
-import { randomBytes } from "node:crypto";
-import { createReadStream } from "node:fs";
-import { mkdir, stat, writeFile } from "node:fs/promises";
+import { createHash, randomBytes } from "node:crypto";
+import { createReadStream, createWriteStream } from "node:fs";
+import { mkdir, rename, stat, unlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { HttpError } from "./http.mjs";
 
-export const YARD_VIDEO_MAX_BYTES = 150 * 1024 * 1024;
+export const YARD_VIDEO_MAX_BYTES = 2 * 1024 * 1024 * 1024;
+const TOO_LARGE = "That video is over 2 GB.";
 
 const EXT_MIME = {
   mp4: "video/mp4",
@@ -19,10 +20,25 @@ const EXT_MIME = {
   mov: "video/quicktime",
   avi: "video/x-msvideo",
   mkv: "video/x-matroska",
+  "3gp": "video/3gpp",
+  "3gpp": "video/3gpp",
+  "3g2": "video/3gpp2",
+};
+
+const MIME_EXT = {
+  "video/mp4": "mp4",
+  "application/mp4": "mp4",
+  "video/webm": "webm",
+  "video/quicktime": "mov",
+  "video/x-m4v": "m4v",
+  "video/x-msvideo": "avi",
+  "video/x-matroska": "mkv",
+  "video/3gpp": "3gp",
+  "video/3gpp2": "3g2",
 };
 
 const STORED_NAME =
-  /^vid_[a-f0-9]{16}\.(mp4|m4v|webm|mov|avi|mkv)$/;
+  /^vid_[a-f0-9]{16}\.(mp4|m4v|webm|mov|avi|mkv|3gp|3gpp|3g2)$/;
 
 export function yardVideoDir(env = process.env) {
   return (
@@ -41,13 +57,21 @@ function extensionOf(name) {
 }
 
 export function videoExtension(name, mime) {
-  const ext = extensionOf(name);
-  if (!Object.prototype.hasOwnProperty.call(EXT_MIME, ext)) return "";
   const type = String(mime || "")
     .toLowerCase()
     .split(";", 1)[0]
     .trim();
-  if (type && type !== "application/octet-stream" && !type.startsWith("video/")) {
+  let ext = extensionOf(name);
+  if (!Object.prototype.hasOwnProperty.call(EXT_MIME, ext)) {
+    ext = MIME_EXT[type] || (type.startsWith("video/") ? "mp4" : "");
+  }
+  if (!Object.prototype.hasOwnProperty.call(EXT_MIME, ext)) return "";
+  if (
+    type &&
+    type !== "application/octet-stream" &&
+    !type.startsWith("video/") &&
+    type !== "application/mp4"
+  ) {
     return "";
   }
   return ext;
@@ -56,11 +80,11 @@ export function videoExtension(name, mime) {
 export async function saveYardVideo(env, { name, mime, bytes }) {
   const ext = videoExtension(name, mime);
   if (!ext) {
-    throw new HttpError(400, "Use a video file (mp4, webm, or mov).");
+    throw new HttpError(400, "Use a video file (mp4, webm, mov, or 3gp).");
   }
   if (!bytes?.length) throw new HttpError(400, "That file is empty.");
   if (bytes.length > YARD_VIDEO_MAX_BYTES) {
-    throw new HttpError(413, "That video is over 150 MB.");
+    throw new HttpError(413, TOO_LARGE);
   }
   const filename = `vid_${randomBytes(8).toString("hex")}.${ext}`;
   const dir = path.resolve(yardVideoDir(env));
@@ -74,6 +98,61 @@ export async function saveYardVideo(env, { name, mime, bytes }) {
     url: `/api/yards/video/${filename}`,
     mime: EXT_MIME[ext],
     size: bytes.length,
+  };
+}
+
+/** Stream the request body to disk and return its sha256 for NIP-98. */
+export async function ingestYardVideo(req, env, { name, mime }) {
+  const ext = videoExtension(name, mime);
+  if (!ext) {
+    throw new HttpError(400, "Use a video file (mp4, webm, mov, or 3gp).");
+  }
+  const filename = `vid_${randomBytes(8).toString("hex")}.${ext}`;
+  const dir = path.resolve(yardVideoDir(env));
+  await mkdir(dir, { recursive: true });
+  const full = path.resolve(dir, filename);
+  if (path.dirname(full) !== dir) throw new HttpError(400, "Bad video name.");
+  const tmp = `${full}.part`;
+  const hash = createHash("sha256");
+  let size = 0;
+  try {
+    await new Promise((resolve, reject) => {
+      const out = createWriteStream(tmp);
+      const fail = (err) => {
+        req.destroy();
+        out.destroy();
+        reject(err);
+      };
+      req.on("data", (chunk) => {
+        size += chunk.length;
+        if (size > YARD_VIDEO_MAX_BYTES) {
+          fail(new HttpError(413, TOO_LARGE));
+          return;
+        }
+        hash.update(chunk);
+        if (!out.write(chunk)) req.pause();
+      });
+      out.on("drain", () => req.resume());
+      req.on("end", () => out.end());
+      req.on("error", fail);
+      out.on("error", fail);
+      out.on("finish", resolve);
+    });
+    if (size < 1) throw new HttpError(400, "That file is empty.");
+    await rename(tmp, full);
+  } catch (err) {
+    await unlink(tmp).catch(() => {});
+    throw err;
+  }
+  return {
+    sha256: hash.digest("hex"),
+    saved: {
+      ok: true,
+      id: filename.slice(0, filename.lastIndexOf(".")),
+      url: `/api/yards/video/${filename}`,
+      mime: EXT_MIME[ext],
+      size,
+    },
   };
 }
 

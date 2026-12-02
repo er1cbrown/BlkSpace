@@ -2276,6 +2276,32 @@ describe("yard video upload", () => {
     const savedMov = await mov.json();
     expect(savedMov.url).toMatch(/^\/api\/yards\/video\/vid_[a-f0-9]{16}\.mov$/);
 
+    const three = await fetch(base + "/api/yards/video?name=phone.3gp", {
+      method: "POST",
+      headers: {
+        "content-type": "video/3gpp",
+        authorization: authorization("/api/yards/video?name=phone.3gp", bytes),
+      },
+      body: bytes,
+    });
+    expect(three.status).toBe(200);
+    expect((await three.json()).url).toMatch(
+      /^\/api\/yards\/video\/vid_[a-f0-9]{16}\.3gp$/,
+    );
+
+    const nameless = await fetch(base + "/api/yards/video?name=clip", {
+      method: "POST",
+      headers: {
+        "content-type": "video/mp4",
+        authorization: authorization("/api/yards/video?name=clip", bytes),
+      },
+      body: bytes,
+    });
+    expect(nameless.status).toBe(200);
+    expect((await nameless.json()).url).toMatch(
+      /^\/api\/yards\/video\/vid_[a-f0-9]{16}\.mp4$/,
+    );
+
     const notes = await fetch(base + "/api/yards/video?name=notes.txt", {
       method: "POST",
       headers: {

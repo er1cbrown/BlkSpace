@@ -74,10 +74,14 @@ export function createHttpAuthHeader(
   url: string,
   method: string,
   body: string | Uint8Array,
+  payloadHex?: string,
 ): string {
   const secret = ensureWebSigningKey();
   const payload =
-    typeof body === "string" ? new TextEncoder().encode(body) : body;
+    payloadHex ||
+    bytesToHex(
+      sha256(typeof body === "string" ? new TextEncoder().encode(body) : body),
+    );
   const event = finalizeEvent(
     {
       kind: 27235,
@@ -86,7 +90,7 @@ export function createHttpAuthHeader(
       tags: [
         ["u", new URL(url, window.location.origin).href],
         ["method", method],
-        ["payload", bytesToHex(sha256(payload))],
+        ["payload", payload],
       ],
     },
     hexToBytes(secret),

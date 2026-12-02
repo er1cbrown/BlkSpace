@@ -54,8 +54,20 @@ const VIDEO_MIME_TYPES = new Set([
   "video/x-m4v",
   "video/x-msvideo",
   "video/x-matroska",
+  "video/3gpp",
+  "video/3gpp2",
 ]);
-const VIDEO_EXTENSIONS = new Set(["mp4", "m4v", "webm", "mov", "avi", "mkv"]);
+const VIDEO_EXTENSIONS = new Set([
+  "mp4",
+  "m4v",
+  "webm",
+  "mov",
+  "avi",
+  "mkv",
+  "3gp",
+  "3gpp",
+  "3g2",
+]);
 const PDF_MIME_TYPES = new Set(["application/pdf"]);
 const PDF_EXTENSIONS = new Set(["pdf"]);
 const DOCUMENT_MIME_TYPES = new Set([
@@ -87,7 +99,7 @@ const STREAM_HOSTS = new Set([
 ]);
 const MEDIA_LIMITS = {
   image: 15 * 1024 * 1024,
-  video: 150 * 1024 * 1024,
+  video: 2 * 1024 * 1024 * 1024,
   audio: 25 * 1024 * 1024,
   pdf: 20 * 1024 * 1024,
   document: 15 * 1024 * 1024,
@@ -108,6 +120,9 @@ const MIME_BY_EXTENSION = {
   mov: "video/quicktime",
   avi: "video/x-msvideo",
   mkv: "video/x-matroska",
+  "3gp": "video/3gpp",
+  "3gpp": "video/3gpp",
+  "3g2": "video/3gpp2",
   mp3: "audio/mpeg",
   m4a: "audio/mp4",
   aac: "audio/mp4",
@@ -242,7 +257,7 @@ function classifyMedia(mime, filename) {
 }
 
 const YARD_MEDIA_PATH =
-  /^\/api\/yards\/(?:image\/img_[a-f0-9]{16}\.(?:jpe?g|png|gif|webp)|audio\/aud_[a-f0-9]{16}\.(?:mp3|m4a|aac|ogg|oga|opus|wav|flac|webm)|video\/vid_[a-f0-9]{16}\.(?:mp4|m4v|webm|mov|avi|mkv))$/;
+  /^\/api\/yards\/(?:image\/img_[a-f0-9]{16}\.(?:jpe?g|png|gif|webp)|audio\/aud_[a-f0-9]{16}\.(?:mp3|m4a|aac|ogg|oga|opus|wav|flac|webm)|video\/vid_[a-f0-9]{16}\.(?:mp4|m4v|webm|mov|avi|mkv|3gp|3gpp|3g2))$/;
 
 function requestHostname(value) {
   const raw = String(value || "").trim();

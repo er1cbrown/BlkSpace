@@ -57,7 +57,14 @@ export function authenticate(req, raw, origins) {
       if (found.length !== 1 || found[0].length !== 2) throw new Error();
       return found[0][1];
     };
-    const expectedHash = createHash("sha256").update(raw).digest("hex");
+    const expectedHash =
+      raw &&
+      typeof raw === "object" &&
+      !Buffer.isBuffer(raw) &&
+      !(raw instanceof Uint8Array) &&
+      typeof raw.sha256 === "string"
+        ? raw.sha256
+        : createHash("sha256").update(raw).digest("hex");
     if (tag("method") !== req.method || tag("payload") !== expectedHash)
       throw new Error();
     const url = new URL(tag("u"));

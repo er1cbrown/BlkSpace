@@ -9,7 +9,7 @@ export type MediaKind = "image" | "video" | "audio" | "pdf" | "doc" | "other";
 export const MEDIA_SIZE_LIMITS: Record<MediaKind, number> = {
   image: 15 * 1024 * 1024, // 15 MB
   // Phone and screen clips land past 50 MB. The desktop blob store stays at 50 MB.
-  video: 150 * 1024 * 1024,
+  video: 2 * 1024 * 1024 * 1024,
   audio: 25 * 1024 * 1024, // 25 MB
   pdf: 20 * 1024 * 1024, // 20 MB
   doc: 15 * 1024 * 1024,
@@ -59,7 +59,7 @@ export const MEDIA_ACCEPT =
 
 /** X/Twitter-style: one video clip on a wall post (library picker, not Reels). */
 export const MEDIA_ACCEPT_VIDEO =
-  "video/mp4,video/webm,video/quicktime,video/x-m4v,video/x-msvideo,video/x-matroska,.mp4,.m4v,.webm,.mov,.avi,.mkv";
+  "video/mp4,video/webm,video/quicktime,video/x-m4v,video/x-msvideo,video/x-matroska,video/3gpp,video/3gpp2,.mp4,.m4v,.webm,.mov,.avi,.mkv,.3gp,.3gpp,.3g2";
 
 export const MAX_VIDEOS_PER_POST = 1;
 
@@ -80,6 +80,9 @@ const EXT_KIND: Record<string, MediaKind> = {
   m4v: "video",
   avi: "video",
   mkv: "video",
+  "3gp": "video",
+  "3gpp": "video",
+  "3g2": "video",
   mp3: "audio",
   m4a: "audio",
   aac: "audio",
@@ -115,6 +118,9 @@ const EXT_MIME: Record<string, string[]> = {
   mov: ["video/quicktime"],
   avi: ["video/x-msvideo"],
   mkv: ["video/x-matroska"],
+  "3gp": ["video/3gpp"],
+  "3gpp": ["video/3gpp"],
+  "3g2": ["video/3gpp2"],
   mp3: ["audio/mpeg", "audio/mp3"],
   m4a: ["audio/mp4", "audio/x-m4a"],
   aac: ["audio/aac", "audio/x-aac", "audio/mp4"],
@@ -148,12 +154,25 @@ export function extensionOf(filename: string): string {
   return filename.slice(i + 1).toLowerCase();
 }
 
-const VIDEO_EXTENSIONS = new Set(["mp4", "m4v", "webm", "mov", "avi", "mkv"]);
+const VIDEO_EXTENSIONS = new Set([
+  "mp4",
+  "m4v",
+  "webm",
+  "mov",
+  "avi",
+  "mkv",
+  "3gp",
+  "3gpp",
+  "3g2",
+]);
 
 function mimeMatchesExtension(file: File): boolean {
   const mime = file.type.toLowerCase().split(";", 1)[0].trim();
   if (!mime || mime === "application/octet-stream") return true;
   const extension = extensionOf(file.name);
+  if (!extension && (mime.startsWith("video/") || mime === "application/mp4")) {
+    return true;
+  }
   // Windows and phones label a .mov as video/mp4, and an .mp4 as video/quicktime.
   if (
     VIDEO_EXTENSIONS.has(extension) &&
@@ -183,7 +202,9 @@ export function mediaKindFromMime(mime: string, filename?: string): MediaKind {
 export function isAllowedUpload(
   file: File,
 ): { ok: true } | { ok: false; reason: string } {
-  if (!file.name.includes(".")) {
+  const named = file.name.includes(".");
+  const kindGuess = mediaKindFromFile(file);
+  if (!named && kindGuess !== "video") {
     return { ok: false, reason: "File needs an extension (e.g. .png, .mp4)" };
   }
   if (!mimeMatchesExtension(file)) {

@@ -42,9 +42,20 @@ describe("twitter-style video attach", () => {
     expect(mediaKindFromFile(file)).toBe("video");
   });
 
-  it("rejects oversized video over 150MB", () => {
+  it("allows a 400 MB clip and 3gp / nameless video", () => {
+    const big = new File(["x"], "big.mp4", { type: "video/mp4" });
+    Object.defineProperty(big, "size", { value: 400 * 1024 * 1024 });
+    expect(isAllowedUpload(big).ok).toBe(true);
+    const three = new File(["x"], "clip.3gp", { type: "video/3gpp" });
+    expect(isAllowedUpload(three).ok).toBe(true);
+    expect(mediaKindFromFile(three)).toBe("video");
+    const nameless = new File(["x"], "clip", { type: "video/mp4" });
+    expect(isAllowedUpload(nameless).ok).toBe(true);
+  });
+
+  it("rejects video over 2GB", () => {
     const file = new File(["x"], "big.mp4", { type: "video/mp4" });
-    Object.defineProperty(file, "size", { value: 151 * 1024 * 1024 });
+    Object.defineProperty(file, "size", { value: 2 * 1024 * 1024 * 1024 + 1 });
     const check = isAllowedUpload(file);
     expect(check.ok).toBe(false);
   });

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { uploadVideoFile } from "@/lib/upload-video";
+import { uploadName, uploadVideoFile } from "@/lib/upload-video";
 import { uploadHostedMedia } from "@/lib/remote-media";
 
 vi.mock("@/lib/auth", () => ({
@@ -14,6 +14,17 @@ const file = new File(["abc"], "clip.mp4", { type: "video/mp4" });
 const yardUrl = "/api/yards/video/vid_0123456789abcdef.mp4";
 
 describe("video upload", () => {
+  it("names 3gp and nameless clips", () => {
+    expect(
+      uploadName(new File(["x"], "phone.3gp", { type: "video/3gpp" })),
+    ).toBe("phone.3gp");
+    expect(uploadName(new File(["x"], "clip", { type: "video/mp4" }))).toBe(
+      "clip.mp4",
+    );
+    expect(uploadName(new File(["x"], "", { type: "video/3gpp" }))).toBe(
+      "clip.3gp",
+    );
+  });
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.mocked(uploadHostedMedia).mockReset();
