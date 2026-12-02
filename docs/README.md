@@ -65,6 +65,7 @@ BlkSpace has **50+ docs**. Most people only need **one file** from each column:
 | Sabertooth host | [`features/sabertooth-host.md`](features/sabertooth-host.md) — broken ASUS Sabertooth PC hosts BlkSpace headless |
 | Windows 10 share | [`features/windows-share.md`](features/windows-share.md) — no Homegroup; map `\\HOST\BlkSpace` |
 | OSS Homegroup | [`features/homegroup-oss.md`](features/homegroup-oss.md) — [MS-HGRP] PIN + SMB, not a Windows decompile |
+| Bridge / gap hypotheses | [`features/bridge-gap-hypotheses.md`](features/bridge-gap-hypotheses.md) — Homegroup, /dav, sendme, A1c, quantum |
 | Halo / Kai / Insignia research | [`features/already-exists-halo-kai-insignia.md`](features/already-exists-halo-kai-insignia.md) — OpenCE/Chupathingy, PS3 GameOS port, XBSlink, closed Insignia |
 
 ### Yard release to students

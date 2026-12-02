@@ -24,6 +24,7 @@ import { EyeStudies } from "@/components/clinyard/EyeStudies";
 import { PaperDesk } from "@/components/clinyard/PaperDesk";
 import { VisionLab } from "@/components/clinyard/VisionLab";
 import { ClassDesk } from "@/components/clinyard/ClassDesk";
+import { GapHypothesesCard } from "@/components/clinyard/GapHypothesesCard";
 
 /**
  * Offline study desk. Four short drills a browser can score.
@@ -95,6 +96,7 @@ export default function ClinyardPage() {
         </Card>
 
         <ClassDesk />
+        <GapHypothesesCard />
 
         <div className="flex flex-wrap gap-2">
           {DRILL_MODES.map((chip) => (

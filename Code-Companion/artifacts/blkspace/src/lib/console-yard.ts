@@ -889,6 +889,7 @@ export function yardShareFiles(
         "MSBD 515 study desk: /ide?program=msbd515  msbd515-outreach.txt",
         "Class files: emp.txt patients.csv visits.csv increased.txt",
         "Windows laptop: windows-homegroup.txt  \\\\HOST\\BlkSpace",
+        "Bridge/gap hypotheses: /ide?program=gaps  bridge-gap-hypotheses.txt",
         "",
       ].join("\n"),
     },
@@ -982,6 +983,18 @@ export function yardShareFiles(
     {
       path: "windows-homegroup.txt",
       body: renderWindowsShareSheet(urls),
+    },
+    {
+      path: "bridge-gap-hypotheses.txt",
+      body: [
+        "Merged hypotheses (ClinYard /ide?program=gaps)",
+        "H1 Win8 Homegroup ↛ Win10. Bridge: /dav",
+        "H2 Sendme = one ticket. DAV = house folder.",
+        "H3 IM precision: A1c>=9 + MNAR. Not a QPU.",
+        "H4 Quantum may help molecules later. Not clinic.",
+        "H5 Copy Win8 libraries into /dav. PIN stays Win8.",
+        "",
+      ].join("\n"),
     },
     {
       path: "homegroup-bridge.txt",

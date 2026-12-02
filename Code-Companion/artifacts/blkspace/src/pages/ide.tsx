@@ -78,6 +78,15 @@ export default function IdePage() {
       setTick((n) => n + 1);
       return;
     }
+    if (program === "gaps") {
+      const { ensureGapsNotebook } = await import(
+        "@/lib/clinyard/bridge-gap-hypotheses"
+      );
+      const row = ensureGapsNotebook();
+      setActiveId(row.id);
+      setTick((n) => n + 1);
+      return;
+    }
     if (program !== "msbd515" && program !== "class" && program !== "files") {
       return;
     }

@@ -51,6 +51,9 @@ describe("console yard", () => {
       true,
     );
     expect(
+      files.some((file) => file.path === "bridge-gap-hypotheses.txt"),
+    ).toBe(true);
+    expect(
       files.find((file) => file.path === "emp.txt")?.body,
     ).toContain("Jessica Martinez San-Jose 165000");
     expect(renderPostTxt(SAMPLE_CONSOLE_POSTS[0]!)).toContain("laptop");
