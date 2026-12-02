@@ -1,0 +1,36 @@
+BlkSpace Homegroup bridge  (Windows 8 → this host → Windows 10)
+
+Win8 still has Homegroup. Win10 does not. This host mounts the Win8
+libraries over SMB and re-exports them so Win10 maps one UNC.
+
+1. On the Windows 8 PC
+   Control Panel → Homegroup: leave it running (PIN is for other Win8 boxes).
+   Control Panel → Network → Private. File and printer sharing ON.
+   Note the PC name or IPv4. Homegroup PIN is not the SMB login.
+   SMB login = a local Windows 8 user (or Guest if you enabled it).
+   Source share: \\WIN8-PC\Users
+
+2. On the Linux house host (Sabertooth)
+   sudo apt install cifs-utils samba
+sudo mkdir -p /mnt/homegroup
+sudo mount -t cifs //WIN8-PC/Users /mnt/homegroup \
+  -o username=Guest,vers=2.1,uid=$(id -u),gid=$(id -g),file_mode=0664,dir_mode=0775
+   # persist in /etc/fstab:
+   //WIN8-PC/Users  /mnt/homegroup  cifs  username=USER,vers=2.1,guest  0  0
+
+   Append this to smb.conf and restart smbd:
+[Homegroup]
+   path = /mnt/homegroup
+   comment = Windows 8 Homegroup libraries, bridged
+   browseable = yes
+   read only = yes
+   guest ok = yes
+
+
+3. On the Windows 10 laptop
+   File Explorer:
+   \\10.0.0.96\Homegroup
+   That is the Win8 Homegroup libraries, bridged. No Homegroup UI on Win10.
+
+Win8 ↔ Win8 still uses Homegroup PIN among themselves.
+Do not enable SMB1 on Win10 for this.

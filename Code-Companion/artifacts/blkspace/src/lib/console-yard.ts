@@ -1,5 +1,10 @@
 /** Thin yard for PS2/PS3/OG Xbox. No React, Nostr, or maps. */
 
+import {
+  homegroupBridge,
+  renderHomegroupBridgeSheet,
+} from "./homegroup-oss";
+
 export type ConsolePost = {
   id: string;
   author: string;
@@ -959,6 +964,15 @@ export function yardShareFiles(
       body: renderWindowsShareSheet(urls),
     },
     {
+      path: "homegroup-bridge.txt",
+      body: renderHomegroupBridgeSheet(
+        homegroupBridge({
+          win8Host: "WIN8-PC",
+          linuxHost: urls[0] ? new URL(urls[0]).hostname : "SABERTOOTH",
+        }),
+      ),
+    },
+    {
       path: "homegroup-oss.txt",
       body: [
         "YardGroup — OSS Homegroup from [MS-HGRP], not a Windows decompile.",
@@ -967,6 +981,8 @@ export function yardShareFiles(
         "GET  /api/homegroup  → public invite (no PIN)",
         "POST /api/homegroup/join { pin }",
         "Then File Explorer: \\\\HOST\\BlkSpace",
+        "Win8 Homegroup bridge: bun run console:homegroup",
+        "  mounts //WIN8/Users → \\\\HOST\\Homegroup for the Win10 laptop.",
         "Explorer Network list: install wsdd (WS-Discovery), not Homegroup.",
         "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-hgrp/",
         "",

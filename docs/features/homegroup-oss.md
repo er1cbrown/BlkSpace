@@ -30,6 +30,20 @@ POST /api/homegroup/join      → { "pin": "…" }
 
 Then on the Win10 laptop: File Explorer `\\HOST\BlkSpace`.
 
+## Bridge: Windows 8 Homegroup → Win10
+
+The old box still runs Homegroup. Win10 cannot join it. The house host **mounts** `\\WIN8\Users` and **re-exports** `\\HOST\Homegroup`.
+
+```bash
+# set the Win8 name or IP
+HOMEGROUP_WIN8_HOST=192.168.1.50 HOMEGROUP_WIN8_USER=YourWin8Login \
+  bun run console:homegroup
+```
+
+Then on the host run the printed `mount -t cifs` and append `smb-Homegroup.conf`. Win10 Explorer: `\\SABERTOOTH\Homegroup`.
+
+Win8 ↔ other Win8 PCs still use the Homegroup PIN among themselves. This bridge is SMB only.
+
 ## What we will not do
 
 - Decompile Homegroup / PeerGrouping binaries from the old PC

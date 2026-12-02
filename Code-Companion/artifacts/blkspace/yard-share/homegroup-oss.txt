@@ -4,5 +4,7 @@ POST /api/homegroup  → create PIN
 GET  /api/homegroup  → public invite (no PIN)
 POST /api/homegroup/join { pin }
 Then File Explorer: \\HOST\BlkSpace
+Win8 Homegroup bridge: bun run console:homegroup
+  mounts //WIN8/Users → \\HOST\Homegroup for the Win10 laptop.
 Explorer Network list: install wsdd (WS-Discovery), not Homegroup.
 https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-hgrp/

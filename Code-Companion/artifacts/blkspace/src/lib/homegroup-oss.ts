@@ -41,6 +41,87 @@ function guidName(): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+export type HomegroupBridge = {
+  win8Host: string;
+  win8Share: string;
+  mount: string;
+  exportName: string;
+  cifs: string;
+  samba: string;
+  win10Unc: string[];
+};
+
+export function homegroupBridge(input: {
+  win8Host: string;
+  win8Share?: string;
+  mount?: string;
+  exportName?: string;
+  linuxHost?: string;
+  user?: string;
+}): HomegroupBridge {
+  const win8Host = String(input.win8Host || "").replace(/^\\\\/, "").split("\\")[0] || "WIN8-PC";
+  const win8Share = input.win8Share || "Users";
+  const mount = input.mount || "/mnt/homegroup";
+  const exportName = input.exportName || "Homegroup";
+  const user = input.user || "GUEST";
+  const linuxHost = input.linuxHost || "SABERTOOTH";
+  const cifs = [
+    `sudo mkdir -p ${mount}`,
+    `sudo mount -t cifs //${win8Host}/${win8Share} ${mount} \\`,
+    `  -o username=${user},vers=2.1,uid=$(id -u),gid=$(id -g),file_mode=0664,dir_mode=0775`,
+  ].join("\n");
+  const samba = `[${exportName}]
+   path = ${mount}
+   comment = Windows 8 Homegroup libraries, bridged
+   browseable = yes
+   read only = yes
+   guest ok = yes
+`;
+  return {
+    win8Host,
+    win8Share,
+    mount,
+    exportName,
+    cifs,
+    samba,
+    win10Unc: [`\\\\${linuxHost}\\${exportName}`],
+  };
+}
+
+export function renderHomegroupBridgeSheet(bridge: HomegroupBridge): string {
+  return [
+    "BlkSpace Homegroup bridge  (Windows 8 → this host → Windows 10)",
+    "",
+    "Win8 still has Homegroup. Win10 does not. This host mounts the Win8",
+    "libraries over SMB and re-exports them so Win10 maps one UNC.",
+    "",
+    "1. On the Windows 8 PC",
+    "   Control Panel → Homegroup: leave it running (PIN is for other Win8 boxes).",
+    "   Control Panel → Network → Private. File and printer sharing ON.",
+    "   Note the PC name or IPv4. Homegroup PIN is not the SMB login.",
+    "   SMB login = a local Windows 8 user (or Guest if you enabled it).",
+    `   Source share: \\\\${bridge.win8Host}\\${bridge.win8Share}`,
+    "",
+    "2. On the Linux house host (Sabertooth)",
+    "   sudo apt install cifs-utils samba",
+    bridge.cifs,
+    "   # persist in /etc/fstab:",
+    `   //${bridge.win8Host}/${bridge.win8Share}  ${bridge.mount}  cifs  username=${"USER"},vers=2.1,guest  0  0`,
+    "",
+    "   Append this to smb.conf and restart smbd:",
+    bridge.samba,
+    "",
+    "3. On the Windows 10 laptop",
+    "   File Explorer:",
+    ...bridge.win10Unc.map((u) => `   ${u}`),
+    "   That is the Win8 Homegroup libraries, bridged. No Homegroup UI on Win10.",
+    "",
+    "Win8 ↔ Win8 still uses Homegroup PIN among themselves.",
+    "Do not enable SMB1 on Win10 for this.",
+    "",
+  ].join("\n");
+}
+
 export function createYardGroupInvite(input: {
   owner?: string;
   networkName?: string;
