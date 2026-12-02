@@ -11,14 +11,69 @@ import {
 export const MSBD515_NOTEBOOK_ID = "nb_msbd515_outreach";
 export const MSBD515_HOMEWORK_HREF = "/ide?program=msbd515";
 
+/** Assignment emp.txt sample (four words: first last city salary). */
+export const EMP_LINES = [
+  "Alice Smith New-York 75000",
+  "Bob Johnson Chicago 120000",
+  "Charlie Williams Los-Angeles 95000",
+  "Diana Brown Houston 180000",
+  "Ethan Jones Phoenix 62000",
+  "Fiona Garcia Philadelphia 145000",
+  "George Miller San-Diego 88000",
+  "Hannah Davis Dallas 210000",
+  "Ian Rodriguez Austin 115000",
+  "Jessica Martinez San-Jose 165000",
+] as const;
+
+export type EmpRow = {
+  first: string;
+  last: string;
+  city: string;
+  salary: number;
+  increased: number;
+};
+
+export function parseEmpLine(line: string, rate = 0.015): EmpRow | null {
+  const parts = line.trim().split(/\s+/);
+  if (parts.length !== 4) return null;
+  const salary = Number(parts[3]);
+  if (!Number.isFinite(salary)) return null;
+  return {
+    first: parts[0]!,
+    last: parts[1]!,
+    city: parts[2]!,
+    salary,
+    increased: salary + salary * rate,
+  };
+}
+
+export function empRecords(rate = 0.015): EmpRow[] {
+  return EMP_LINES.map((line) => parseEmpLine(line, rate)).filter(
+    (row): row is EmpRow => row !== null,
+  );
+}
+
+export function empFileBody(): string {
+  return EMP_LINES.join("\n") + "\n";
+}
+
+export function increasedFileBody(rate = 0.015): string {
+  return (
+    empRecords(rate)
+      .map(
+        (row) =>
+          `${row.first} ${row.last} ${row.city} ${row.increased.toFixed(2)}`,
+      )
+      .join("\n") + "\n"
+  );
+}
+
 const COMBINE_PY = `
 import csv
 import io
 from collections import defaultdict
 
-EMP = """Alice Smith New-York 75000
-Bob Johnson Chicago 120000
-Jessica Martinez San-Jose 165000
+EMP = """${EMP_LINES.join("\n")}
 """
 
 def raise_salaries(text, rate=0.015):
@@ -101,7 +156,7 @@ export function msbd515Notebook(): HomeworkNotebook {
           "**Files I/O:** raise every salary in emp.txt by 1.5%, write increased.txt.",
           "**MSBD 515:** glue people + checkups. Share with **HbA1c ≥ 9** by insurance. Help that group.",
           "",
-          "The Run cell uses **toy** rows so it works on BlkSpace. Swap in Canvas `patients.csv` / `visits.csv` / `emp.txt` for the real homework. This is not the Canvas upload.",
+          "`emp.txt` on this desk is the **real assignment sample** (10 people). Diabetes glue still uses tiny demo visits until you drop Canvas `patients.csv` / `visits.csv` in the folder.",
         ].join("\n"),
       },
       {
@@ -155,8 +210,7 @@ export function msbd515Notebook(): HomeworkNotebook {
 
 export function ensureMsbd515Notebook(): HomeworkNotebook {
   const existing = getNotebook(MSBD515_NOTEBOOK_ID);
-  if (existing?.cells.some((cell) => cell.id === "m515_combine")) {
-    return existing;
-  }
+  const text = existing?.cells.map((cell) => cell.source).join("\n") ?? "";
+  if (existing && text.includes("Hannah Davis")) return existing;
   return saveNotebook(msbd515Notebook());
 }

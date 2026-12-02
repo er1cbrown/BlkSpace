@@ -23,6 +23,7 @@ import { NavarroEye } from "@/components/clinyard/NavarroEye";
 import { EyeStudies } from "@/components/clinyard/EyeStudies";
 import { PaperDesk } from "@/components/clinyard/PaperDesk";
 import { VisionLab } from "@/components/clinyard/VisionLab";
+import { ClassDesk } from "@/components/clinyard/ClassDesk";
 
 /**
  * Offline study desk. Four short drills a browser can score.
@@ -93,24 +94,7 @@ export default function ClinyardPage() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">
-              Class desk: salaries + diabetes
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2 text-sm text-muted-foreground">
-            <p>
-              Combined: 1.5% raise on emp.txt, then glue toy patients +
-              visits and count A1c ≥ 9. Canvas still wants your own notebook.
-            </p>
-            <Link href="/ide?program=msbd515">
-              <Button type="button" size="sm">
-                Open in Homework
-              </Button>
-            </Link>
-          </CardContent>
-        </Card>
+        <ClassDesk />
 
         <div className="flex flex-wrap gap-2">
           {DRILL_MODES.map((chip) => (

@@ -3,6 +3,7 @@ import { listNotebooks, NOTEBOOK_STORE, saveNotebook } from "@/lib/homework-note
 import {
   MSBD515_HOMEWORK_HREF,
   MSBD515_NOTEBOOK_ID,
+  empRecords,
   ensureMsbd515Notebook,
   msbd515Notebook,
 } from "@/lib/clinyard/msbd515-outreach";
@@ -17,6 +18,11 @@ describe("MSBD 515 outreach desk", () => {
     expect(text).toMatch(/MNAR/);
     expect(text).toMatch(/0\.015/);
     expect(text).toMatch(/combined last visit/);
+    expect(text).toMatch(/Hannah Davis/);
+    expect(empRecords()).toHaveLength(10);
+    expect(
+      empRecords().find((row) => row.last === "Martinez")?.increased,
+    ).toBeCloseTo(167475);
     expect(text).not.toMatch(/26%/);
     expect(
       notebook.cells.find((cell) => cell.id === "m515_combine")?.source.length,

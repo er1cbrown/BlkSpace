@@ -1,7 +1,6 @@
-Class desk: salaries + diabetes — BlkSpace Homework
+Class desk: salaries + diabetes — BlkSpace Homework / ClinYard
 /ide?program=msbd515
 /clinyard
-
-Part A: emp.txt raise 1.5% -> increased.txt
-Part B: glue patients + visits, count A1c >= 9 by insurance.
-Run cell uses toy rows. Canvas wants YOUR notebook.
+yard-share/emp.txt is the real 10-row assignment sample.
+yard-share/increased.txt is +1.5%.
+Diabetes CSVs stay on Canvas until you drop them here.
