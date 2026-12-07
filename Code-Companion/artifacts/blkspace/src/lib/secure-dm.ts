@@ -108,7 +108,10 @@ export function blockHandle(peer: string) {
 export async function prepareDmKey(): Promise<void> {
   const pub = await ensureDmKey();
   try {
-    await hostedPost("/api/yards/messages/key", { publicJwk: pub });
+    await hostedPost("/api/yards/messages/key", {
+      publicJwk: pub,
+      handle: getCurrentHandle(),
+    });
   } catch {
     /* the next send publishes the key again */
   }
@@ -328,6 +331,7 @@ export async function sendSecureDm(input: {
       yardId,
       toHandle: to,
       body: outbound,
+      handle: me,
     });
     const json = await res.json().catch(() => null);
     if (!res.ok || json?.ok === false) {

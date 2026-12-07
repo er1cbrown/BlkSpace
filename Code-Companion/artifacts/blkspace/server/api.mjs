@@ -14,6 +14,8 @@ import { createYardHotel, defaultYardHotelFile } from "./yard-hotel.mjs";
 import { createYardFeed, defaultYardFeedFile } from "./yard-feed.mjs";
 import { createYardConnect, defaultYardConnectFile } from "./yard-connect.mjs";
 import { createYardSale, defaultYardSaleFile } from "./yard-sale.mjs";
+import { createYardMail, defaultYardMailFile } from "./yard-mail.mjs";
+import { createYardChannel, defaultYardChannelFile } from "./yard-channel.mjs";
 import { createRtmpIngest } from "./rtmp-ingest.mjs";
 import { createConsoleLobby } from "./console-lobby.mjs";
 import { createTravelReports } from "./travel-reports.mjs";
@@ -226,6 +228,12 @@ export function createApiHandler(env, { origins, development = false } = {}) {
   });
   const yardSale = createYardSale({
     file: env.YARD_SALE_FILE || defaultYardSaleFile(),
+  });
+  const yardMail = createYardMail({
+    file: env.YARD_MAIL_FILE || defaultYardMailFile(),
+  });
+  const yardChannel = createYardChannel({
+    file: env.YARD_CHANNEL_FILE || defaultYardChannelFile(),
   });
   async function connectOrYard(read, yard) {
     try {
@@ -595,10 +603,19 @@ export function createApiHandler(env, { origins, development = false } = {}) {
         return json(
           res,
           200,
-          await desk.dmKey(
-            pubkey,
-            url.searchParams.get("yard") || "",
-            url.searchParams.get("handle") || "",
+          await connectOrYard(
+            () =>
+              desk.dmKey(
+                pubkey,
+                url.searchParams.get("yard") || "",
+                url.searchParams.get("handle") || "",
+              ),
+            () =>
+              yardMail.key(
+                pubkey,
+                url.searchParams.get("yard") || "",
+                url.searchParams.get("handle") || "",
+              ),
           ),
         );
       }
@@ -674,10 +691,19 @@ export function createApiHandler(env, { origins, development = false } = {}) {
         return json(
           res,
           200,
-          await desk.messages(
-            pubkey,
-            url.searchParams.get("yard") || "",
-            url.searchParams.get("peer") || "",
+          await connectOrYard(
+            () =>
+              desk.messages(
+                pubkey,
+                url.searchParams.get("yard") || "",
+                url.searchParams.get("peer") || "",
+              ),
+            () =>
+              yardMail.messages(
+                pubkey,
+                url.searchParams.get("yard") || "",
+                url.searchParams.get("peer") || "",
+              ),
           ),
         );
       }
@@ -718,7 +744,20 @@ export function createApiHandler(env, { origins, development = false } = {}) {
         return json(
           res,
           200,
-          await yards.channels(url.searchParams.get("yard") || ""),
+          await connectOrYard(
+            () => yards.channels(url.searchParams.get("yard") || ""),
+            () => yardChannel.channels(url.searchParams.get("yard") || ""),
+          ),
+        );
+      }
+      if (req.method === "GET" && path === "/api/yards/channels/lines") {
+        return json(
+          res,
+          200,
+          yardChannel.lines(
+            url.searchParams.get("yard") || "",
+            url.searchParams.get("channel") || "",
+          ),
         );
       }
       if (req.method === "GET" && path === "/api/yards/counts") {
@@ -1035,6 +1074,7 @@ export function createApiHandler(env, { origins, development = false } = {}) {
             "/api/connect/interest/status",
             "/api/yards/join",
             "/api/yards/channels",
+            "/api/yards/channels/lines",
             "/api/yards/rooms",
             "/api/yards/live",
             "/api/yards/rtmp",
@@ -1138,7 +1178,17 @@ export function createApiHandler(env, { origins, development = false } = {}) {
       }
 
       if (path === "/api/yards/channels") {
-        return json(res, 200, await yards.createChannels(body, pubkey));
+        return json(
+          res,
+          200,
+          await connectOrYard(
+            () => yards.createChannels(body, pubkey),
+            () => yardChannel.create(body, pubkey),
+          ),
+        );
+      }
+      if (path === "/api/yards/channels/lines") {
+        return json(res, 200, yardChannel.post(body, pubkey));
       }
       if (path === "/api/yards/join") {
         const joined = await yards.join(body, pubkey);
@@ -1235,10 +1285,24 @@ export function createApiHandler(env, { origins, development = false } = {}) {
         return json(res, 200, await desk.pushWatch(body, pubkey));
       }
       if (path === "/api/yards/messages/key") {
-        return json(res, 200, await desk.saveDmKey(body, pubkey));
+        return json(
+          res,
+          200,
+          await connectOrYard(
+            () => desk.saveDmKey(body, pubkey),
+            () => yardMail.saveKey(body, pubkey),
+          ),
+        );
       }
       if (path === "/api/yards/messages") {
-        return json(res, 200, await desk.sendMessage(body, pubkey));
+        return json(
+          res,
+          200,
+          await connectOrYard(
+            () => desk.sendMessage(body, pubkey),
+            () => yardMail.send(body, pubkey),
+          ),
+        );
       }
       if (path === "/api/yards/sale") {
         return json(

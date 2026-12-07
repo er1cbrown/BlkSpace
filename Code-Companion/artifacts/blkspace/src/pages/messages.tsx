@@ -1,11 +1,10 @@
-import { useEffect, useState } from "react";
-import { Link, useLocation } from "wouter";
+import { useState } from "react";
+import { Link } from "wouter";
 import { AppShell } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import {
   IEEE_ETHICS_PRINCIPLES,
@@ -16,22 +15,14 @@ import {
   loadInstitutionalClaim,
   type InstitutionalRole,
 } from "@/lib/identity-ethics";
-import {
-  blockHandle,
-  canSendSecureDm,
-  listThreadMessages,
-  listThreads,
-  prepareDmKey,
-  sendSecureDm,
-  type SecureDmMessage,
-  type SecureDmThread,
-} from "@/lib/secure-dm";
+import { canSendSecureDm } from "@/lib/secure-dm";
+import { YardChannelDesk } from "@/components/community/YardChannelDesk";
 import { getCurrentHandle } from "@/lib/auth";
 import { loadUiPrefs } from "@/lib/ui-prefs";
 import { useGuestMode } from "@/lib/guest-mode";
 import { GuestCTA } from "@/components/social/GuestCTA";
 import { ExperimentalMessagingWarning } from "@/components/ui/experimental-messaging-warning";
-import { AlertTriangle, MessageSquare, Send, Shield, Ban } from "lucide-react";
+import { AlertTriangle, Hash, Shield } from "lucide-react";
 import { toast } from "sonner";
 
 /**
@@ -41,20 +32,6 @@ import { toast } from "sonner";
 export default function MessagesPage() {
   const { isGuest } = useGuestMode();
   const me = getCurrentHandle();
-  const [loc] = useLocation();
-  const peerParam =
-    new URLSearchParams(
-      typeof window !== "undefined" ? window.location.search : "",
-    ).get("to") ||
-    (loc.includes("?")
-      ? new URLSearchParams(loc.split("?")[1] || "").get("to")
-      : "") ||
-    "";
-
-  const [threads, setThreads] = useState<SecureDmThread[]>([]);
-  const [peer, setPeer] = useState(peerParam.replace(/^@/, ""));
-  const [messages, setMessages] = useState<SecureDmMessage[]>([]);
-  const [body, setBody] = useState("");
   const [phiAck, setPhiAck] = useState(false);
   const [ethicalAck, setEthicalAck] = useState(hasEthicsAck());
   const [claim, setClaim] = useState(() => loadInstitutionalClaim(me));
@@ -63,19 +40,6 @@ export default function MessagesPage() {
   const [role, setRole] = useState<InstitutionalRole>(claim?.role || "faculty");
   const [domain, setDomain] = useState(claim?.emailDomain || "");
   const [contactEmail, setContactEmail] = useState(claim?.contactEmail || "");
-
-  const refresh = async () => {
-    setThreads(await listThreads());
-    if (peer) setMessages(await listThreadMessages(peer));
-  };
-
-  useEffect(() => {
-    void prepareDmKey();
-  }, []);
-
-  useEffect(() => {
-    void refresh();
-  }, [peer]);
 
   if (isGuest) {
     return (
@@ -109,30 +73,15 @@ export default function MessagesPage() {
     }
   };
 
-  const send = async () => {
-    try {
-      await sendSecureDm({
-        toHandle: peer,
-        body,
-        phiAck: true,
-        ethicalAck: true,
-      });
-      setBody("");
-      await refresh();
-      toast.success("Message sealed and sent.");
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : String(e));
-    }
-  };
-
   const gate = canSendSecureDm();
+  const yardId = (loadUiPrefs().homeYardId || "tsu").toLowerCase();
 
   return (
     <AppShell wide>
       <div className="space-y-4 max-w-4xl">
         <div className="flex flex-wrap items-center gap-2">
-          <MessageSquare className="w-6 h-6 text-primary" />
-          <h1 className="text-2xl font-bold">Direct messages</h1>
+          <Hash className="w-6 h-6 text-primary" />
+          <h1 className="text-2xl font-bold">Channels</h1>
           <Badge variant="outline">Handle identity</Badge>
           {claim && (
             <Badge className="bg-violet-600/90 text-white text-xs capitalize">
@@ -141,10 +90,9 @@ export default function MessagesPage() {
           )}
         </div>
         <p className="text-sm text-muted-foreground max-w-2xl">
-          Messages stay inside {loadUiPrefs().homeYardId || "tsu"}. The note is
-          sealed on this device. The yard stores the sealed text, not the words.
-          A lost browser cannot open old notes. Clinical text is refused before
-          it is sealed. Institutional tags are{" "}
+          Lines stay in {yardId}. #general, #events, and #study-hall are open,
+          and a new channel joins the same list. Anyone on this yard can read
+          the scroll. Clinical text is refused. Institutional tags are{" "}
           <strong className="text-foreground">
             self-attested or domain-declared
           </strong>{" "}
@@ -266,124 +214,18 @@ export default function MessagesPage() {
           </Card>
         )}
 
-        <div className="grid md:grid-cols-3 gap-4">
-          <Card className="md:col-span-1">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm">Threads</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-1 max-h-80 overflow-y-auto">
-              {threads.map((t) => (
-                <button
-                  key={t.threadId}
-                  type="button"
-                  onClick={() => setPeer(t.peerHandle)}
-                  className={`w-full text-left rounded-lg border p-2 text-xs ${
-                    peer === t.peerHandle
-                      ? "border-primary bg-primary/10"
-                      : "border-border/60"
-                  }`}
-                >
-                  <p className="font-medium">@{t.peerHandle}</p>
-                  <p className="text-muted-foreground line-clamp-1">
-                    {t.lastBody}
-                  </p>
-                </button>
-              ))}
-              {threads.length === 0 && (
-                <p className="text-xs text-muted-foreground">No threads yet</p>
-              )}
-              <div className="pt-2 space-y-1">
-                <Label className="text-xs">Message @handle</Label>
-                <Input
-                  value={peer}
-                  onChange={(e) => setPeer(e.target.value.replace(/^@/, ""))}
-                  placeholder="student_handle"
-                  className="h-8"
-                />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="md:col-span-2">
-            <CardHeader className="pb-2 flex flex-row items-center justify-between">
-              <CardTitle className="text-sm">
-                {peer ? `Chat · @${peer}` : "Select or enter a handle"}
-              </CardTitle>
-              {peer && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="gap-1 h-8"
-                  onClick={() => {
-                    blockHandle(peer);
-                    toast.message(`Blocked @${peer}`);
-                    setPeer("");
-                    void refresh();
-                  }}
-                >
-                  <Ban className="w-3 h-3" /> Block
-                </Button>
-              )}
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="min-h-[200px] max-h-72 overflow-y-auto space-y-2 border rounded-lg p-3 bg-muted/20">
-                {messages.map((m) => (
-                  <div
-                    key={m.id}
-                    className={`text-sm max-w-[85%] rounded-lg px-3 py-2 ${
-                      m.fromHandle === me
-                        ? "ml-auto bg-primary/20"
-                        : "bg-background border"
-                    }`}
-                  >
-                    <p className="text-[10px] text-muted-foreground mb-0.5">
-                      @{m.fromHandle}
-                    </p>
-                    <p className="whitespace-pre-wrap">{m.body}</p>
-                  </div>
-                ))}
-                {peer && messages.length === 0 && (
-                  <p className="text-xs text-muted-foreground text-center py-8">
-                    No messages yet — keep it professional, no PHI.
-                  </p>
-                )}
-              </div>
-              <Textarea
-                placeholder={
-                  peer
-                    ? "Message (blocked if it looks like clinical PHI)…"
-                    : "Pick a handle first"
-                }
-                value={body}
-                onChange={(e) => setBody(e.target.value)}
-                rows={3}
-                disabled={!peer || !gate.ok}
-              />
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  size="sm"
-                  className="gap-1"
-                  disabled={!peer || !body.trim() || !gate.ok}
-                  onClick={() => void send()}
-                >
-                  <Send className="w-3.5 h-3.5" /> Send
-                </Button>
-                <Link href="/connect/inbox">
-                  <Button size="sm" variant="outline">
-                    Lead inbox
-                  </Button>
-                </Link>
-                <Link href="/faculty">
-                  <Button size="sm" variant="ghost">
-                    Faculty Desk
-                  </Button>
-                </Link>
-              </div>
-              {!gate.ok && (
-                <p className="text-xs text-destructive">{gate.reason}</p>
-              )}
-            </CardContent>
-          </Card>
+        <YardChannelDesk yardId={yardId} />
+        <div className="flex flex-wrap gap-2">
+          <Link href="/connect/inbox">
+            <Button size="sm" variant="outline">
+              Lead inbox
+            </Button>
+          </Link>
+          <Link href="/faculty">
+            <Button size="sm" variant="ghost">
+              Faculty Desk
+            </Button>
+          </Link>
         </div>
       </div>
     </AppShell>

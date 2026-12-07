@@ -511,6 +511,7 @@ export async function createSharedYardChannels(
   const res = await hostedPost(`${origin}/api/yards/channels`, {
     yardId,
     names,
+    handle: getCurrentHandle(),
   });
   const body = await res.json().catch(() => null);
   if (!res.ok || body?.ok === false) {

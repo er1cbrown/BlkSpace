@@ -33,6 +33,7 @@ import {
   useAppListPosts,
   useSharedYardChannels,
   useSharedYardCounts,
+  useYardChannelLines,
   useTauriJoinYard,
   useTauriIsYardMember,
 } from "@/hooks/use-app-data";
@@ -54,6 +55,7 @@ import {
 } from "@/lib/tauri-api";
 import { getCurrentHandle, getSessionToken } from "@/lib/auth";
 import { createSharedYardChannels } from "@/lib/web-userspace";
+import { postYardChannelLine } from "@/lib/yard-channel";
 import { useRequiresWallet } from "@/hooks/use-requires-wallet";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -174,6 +176,12 @@ export default function CommunityPage() {
   const { data: tauriChannelPosts = [] } = useTauriListPostsForChannel(
     activeChannel.replace(/^#/, "").replace(/-hall$/, ""),
   ); // id e.g. "general" or "study" from channel name
+  const channelSlug = activeChannel.replace(/^#/, "").toLowerCase();
+  const { data: sharedLines = [] } = useYardChannelLines(
+    routeYardKey,
+    channelSlug,
+    !isTauri(),
+  );
   const yardKeyForFeed = routeYardKey || "tsu";
   const { data: yardFeedPosts = [] } = useAppListPosts(
     yardKeyForFeed,
@@ -257,6 +265,20 @@ export default function CommunityPage() {
     const channelId = isTauri()
       ? activeChannel.replace(/^#/, "").replace(/-hall$/, "")
       : activeChannel.replace(/^#/, "").toLowerCase();
+    if (!isTauri()) {
+      void postYardChannelLine(routeYardKey, channelId, text.trim())
+        .then(() => {
+          setDraft("");
+          toast.success(`Posted to ${activeChannel}`);
+          qc.invalidateQueries({
+            queryKey: ["yard", "channel-lines", routeYardKey, channelId],
+          });
+        })
+        .catch((e: unknown) =>
+          toast.error(e instanceof Error ? e.message : String(e)),
+        );
+      return;
+    }
     createPost.mutate(
       {
         content: text.trim(),
@@ -388,7 +410,21 @@ export default function CommunityPage() {
 
   // Real channel posts (Tauri) or live yard feed posts (web userspace)
   const channelPosts =
-    isTauri() && tauriChannelPosts.length > 0
+    !isTauri()
+      ? sharedLines.map((line) => ({
+          id: line.id,
+          user: line.handle,
+          handle: line.handle,
+          content: line.body,
+          time: line.createdAt
+            ? new Date(line.createdAt).toLocaleTimeString([], {
+                hour: "2-digit",
+                minute: "2-digit",
+              })
+            : "now",
+          reactions: 0,
+        }))
+      : isTauri() && tauriChannelPosts.length > 0
       ? tauriChannelPosts.map((p: TauriPost) => ({
           id: p.id,
           user: p.authorDisplayName || p.authorHandle,
@@ -688,6 +724,7 @@ export default function CommunityPage() {
                           text={post.content}
                           className="text-[15px] leading-snug mt-0.5"
                         />
+                        {isTauri() && (
                         <div className="flex gap-3 mt-1.5 text-xs text-muted-foreground">
                           <button
                             onClick={() => handleReply(post.id)}
@@ -699,6 +736,7 @@ export default function CommunityPage() {
                             <Heart className="w-3.5 h-3.5" /> {post.reactions}
                           </button>
                         </div>
+                        )}
                         {/* Threaded replies nested under this channel post */}
                         {postReplies[post.id] &&
                           postReplies[post.id].length > 0 && (
@@ -765,7 +803,7 @@ export default function CommunityPage() {
                     </Button>
                   </div>
                   <p className="text-[10px] text-muted-foreground mt-1.5">
-                    Messages in this channel are saved with the yard on bkspc.
+                    Lines in this channel stay on the yard.
                   </p>
                 </div>
               </Card>

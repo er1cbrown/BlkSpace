@@ -1770,6 +1770,24 @@ export function useSharedYardChannels(yardId: string) {
       sharedYardChannels(yardId, IS_TAURI ? "https://bkspc.app" : ""),
     enabled: !!yardId,
     staleTime: 15_000,
+    refetchInterval: 5_000,
+  });
+}
+
+export function useYardChannelLines(
+  yardId: string,
+  channelId: string,
+  enabled = true,
+) {
+  const slug = channelId.replace(/^#/, "").toLowerCase();
+  return useQuery({
+    queryKey: ["yard", "channel-lines", yardId, slug],
+    queryFn: async () => {
+      const { listYardChannelLines } = await import("@/lib/yard-channel");
+      return listYardChannelLines(yardId, slug);
+    },
+    enabled: enabled && !!yardId && !!slug,
+    refetchInterval: 5_000,
   });
 }
 
