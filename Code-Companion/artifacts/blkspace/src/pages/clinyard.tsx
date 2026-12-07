@@ -1,5 +1,4 @@
-import { useMemo, useState } from "react";
-import { Link } from "wouter";
+import { useState } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -8,8 +7,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { NO_PHI_POLICY } from "@/lib/identity-ethics";
 import {
   CLINYARD_ITEMS,
-  DRILL_MODES,
-  filterDrills,
   scoreChoice,
   scoreReport,
   scoreSteps,
@@ -26,12 +23,18 @@ import { VisionLab } from "@/components/clinyard/VisionLab";
 import { ClassDesk } from "@/components/clinyard/ClassDesk";
 import { GapHypothesesCard } from "@/components/clinyard/GapHypothesesCard";
 
+const FORMAT: Record<DrillMode, string> = {
+  mcq: "Question",
+  image_vqa: "Picture",
+  instruction: "Steps",
+  report: "Report",
+};
+
 /**
  * Offline study desk. Four short drills a browser can score.
  * ClinFusion weights are not loaded.
  */
 export default function ClinyardPage() {
-  const [mode, setMode] = useState<DrillMode | "all">("all");
   const [index, setIndex] = useState(0);
   const [choice, setChoice] = useState<number | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
@@ -40,8 +43,7 @@ export default function ClinyardPage() {
   const [correctCount, setCorrectCount] = useState(0);
   const [attempted, setAttempted] = useState(0);
 
-  const items = useMemo(() => filterDrills(CLINYARD_ITEMS, mode), [mode]);
-  const item = items[index] ?? items[0];
+  const item = CLINYARD_ITEMS[index] ?? CLINYARD_ITEMS[0];
 
   const resetAnswer = () => {
     setChoice(null);
@@ -68,8 +70,10 @@ export default function ClinyardPage() {
 
   const next = () => {
     resetAnswer();
-    setIndex((n) => (n + 1) % items.length);
+    setIndex((n) => (n + 1) % CLINYARD_ITEMS.length);
   };
+
+  const needsChoice = item?.mode === "mcq" || item?.mode === "image_vqa";
 
   return (
     <AppShell>
@@ -84,8 +88,7 @@ export default function ClinyardPage() {
           </Badge>
         </div>
         <p className="text-sm text-muted-foreground">
-          Clinic drills run in this browser. Study drills, marked with the
-          Uppsala seal, are one question from each of the seven papers.
+          Four clinic drills, one at a time, then one question from each paper.
           Weights are not loaded.
         </p>
         <Card className="border-amber-500/30">
@@ -98,30 +101,13 @@ export default function ClinyardPage() {
         <ClassDesk />
         <GapHypothesesCard />
 
-        <div className="flex flex-wrap gap-2">
-          {DRILL_MODES.map((chip) => (
-            <Button
-              key={chip.id}
-              size="sm"
-              variant={mode === chip.id ? "default" : "outline"}
-              onClick={() => {
-                setMode(chip.id);
-                setIndex(0);
-                resetAnswer();
-              }}
-            >
-              {chip.label}
-            </Button>
-          ))}
-        </div>
-
         {item && (
-          <Card>
+          <Card role="region" aria-label="Clinic drills">
             <CardHeader>
-              <CardTitle className="text-base">{item.prompt}</CardTitle>
               <p className="text-xs text-muted-foreground">
-                {item.organ} · {item.hardness}
+                {index + 1} of {CLINYARD_ITEMS.length} · {FORMAT[item.mode]}
               </p>
+              <CardTitle className="text-base">{item.prompt}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               {item.imageAsset && (
@@ -188,15 +174,15 @@ export default function ClinyardPage() {
                 </p>
               )}
               <div className="flex gap-2">
-                <Button onClick={check} disabled={checked !== null}>
+                <Button
+                  onClick={check}
+                  disabled={checked !== null || (needsChoice && choice === null)}
+                >
                   Check
                 </Button>
                 <Button variant="outline" onClick={next}>
                   Next drill
                 </Button>
-                <Link href="/focus">
-                  <Button variant="ghost">Focus</Button>
-                </Link>
               </div>
             </CardContent>
           </Card>
