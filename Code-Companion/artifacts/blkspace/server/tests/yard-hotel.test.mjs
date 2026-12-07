@@ -1,4 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { createApiHandler } from "../api.mjs";
 import { HOTEL_CAP, HOTEL_STALE_MS, createYardHotel } from "../yard-hotel.mjs";
 
@@ -64,23 +67,105 @@ describe("yard hotel server", () => {
   });
 
   test("the hotel route is open without a signed-in key", async () => {
-    const handler = createApiHandler({}, { development: true });
-    const ada = await call(handler, "POST", "/api/yards/hotel", {
-      yardId: "tsu",
-      clientId: "c_ada1",
-      handle: "ada",
-    });
-    const beau = await call(handler, "POST", "/api/yards/hotel", {
-      yardId: "tsu",
-      clientId: "c_beau2",
-      handle: "beau",
-      say: "on the floor",
-    });
-    expect(ada.status).toBe(200);
-    expect(beau.body.room.occupants).toHaveLength(2);
-    const seen = await call(handler, "GET", "/api/yards/hotel?yard=tsu");
-    expect(seen.body.room.chat.at(-1).text).toBe("on the floor");
-    expect(seen.body.shared).toBe(true);
+    const dir = await mkdtemp(path.join(tmpdir(), "yard-hotel-http-"));
+    try {
+      const handler = createApiHandler(
+        { YARD_HOTEL_FILE: path.join(dir, "room.json") },
+        { development: true },
+      );
+      const ada = await call(handler, "POST", "/api/yards/hotel", {
+        yardId: "tsu",
+        clientId: "c_ada1",
+        handle: "ada",
+      });
+      const beau = await call(handler, "POST", "/api/yards/hotel", {
+        yardId: "tsu",
+        clientId: "c_beau2",
+        handle: "beau",
+        say: "on the floor",
+      });
+      expect(ada.status).toBe(200);
+      expect(beau.body.room.occupants).toHaveLength(2);
+      const seen = await call(handler, "GET", "/api/yards/hotel?yard=tsu");
+      expect(seen.body.room.chat.at(-1).text).toBe("on the floor");
+      expect(seen.body.shared).toBe(true);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("two people are still standing after the process reloads the file", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "yard-hotel-"));
+    const file = path.join(dir, "room.json");
+    try {
+      const first = createYardHotel({ file });
+      const staleAt = Date.now() - HOTEL_STALE_MS - 5_000;
+      const entered = first.step(
+        { yardId: "tsu", clientId: "c_aaa1", handle: "ada" },
+        staleAt,
+      );
+      const spot = entered.room.occupants[0];
+      const walked = first.step(
+        { yardId: "tsu", clientId: "c_aaa1", x: spot.x + 1, y: spot.y, dir: "e" },
+        staleAt + 10,
+      );
+      expect(walked.room.occupants[0].x).toBe(spot.x + 1);
+      first.step(
+        {
+          yardId: "tsu",
+          clientId: "c_bbb2",
+          handle: "beau",
+          say: "still here",
+          place: { kind: "plant", x: 10, y: 6 },
+        },
+        staleAt + 20,
+      );
+      const again = createYardHotel({ file });
+      const room = again.snapshot("tsu").room;
+      const ada = room.occupants.find((person) => person.clientId === "c_aaa1");
+      expect(room.occupants).toHaveLength(2);
+      expect(ada.x).toBe(spot.x + 1);
+      expect(ada.y).toBe(spot.y);
+      expect(room.chat.at(-1).text).toBe("still here");
+      expect(room.furniture.map((piece) => piece.kind)).toEqual(["plant"]);
+      const beat = again.step(
+        {
+          yardId: "tsu",
+          clientId: "c_aaa1",
+          x: ada.x,
+          y: ada.y,
+          dir: "e",
+          spawn: true,
+        },
+      );
+      expect(beat.room.occupants.find((person) => person.clientId === "c_aaa1").x).toBe(ada.x);
+      const quiet = again.snapshot("tsu", Date.now() + HOTEL_STALE_MS + 50);
+      expect(quiet.room.occupants).toHaveLength(0);
+      expect(quiet.room.furniture).toHaveLength(1);
+      expect(quiet.room.chat).toHaveLength(1);
+      const restarted = createYardHotel({ file });
+      const kept = restarted.snapshot("tsu").room;
+      expect(kept.occupants).toHaveLength(0);
+      expect(kept.furniture).toHaveLength(1);
+      expect(kept.chat[0].text).toBe("still here");
+
+      const handler = createApiHandler({ YARD_HOTEL_FILE: file }, { development: true });
+      const beau = await call(handler, "POST", "/api/yards/hotel", {
+        yardId: "tsu",
+        clientId: "c_ccc3",
+        handle: "cy",
+        say: "back on the floor",
+      });
+      expect(beau.status).toBe(200);
+      const next = createApiHandler({ YARD_HOTEL_FILE: file }, { development: true });
+      const seen = await call(next, "GET", "/api/yards/hotel?yard=tsu");
+      expect(seen.body.room.occupants).toHaveLength(1);
+      expect(seen.body.room.occupants[0].handle).toBe("cy");
+      expect(seen.body.room.chat.at(-1).text).toBe("back on the floor");
+      expect(seen.body.room.furniture).toHaveLength(1);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 
   test("a rug does not block the next tile", () => {

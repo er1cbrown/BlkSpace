@@ -10,8 +10,10 @@ import { createConnect } from "./connect.mjs";
 import { createYards } from "./yards.mjs";
 import { createYardDesk } from "./yard-desk.mjs";
 import { createYardLive } from "./yard-live.mjs";
-import { createYardHotel } from "./yard-hotel.mjs";
+import { createYardHotel, defaultYardHotelFile } from "./yard-hotel.mjs";
 import { createYardFeed, defaultYardFeedFile } from "./yard-feed.mjs";
+import { createYardConnect, defaultYardConnectFile } from "./yard-connect.mjs";
+import { createYardSale, defaultYardSaleFile } from "./yard-sale.mjs";
 import { createRtmpIngest } from "./rtmp-ingest.mjs";
 import { createConsoleLobby } from "./console-lobby.mjs";
 import { createTravelReports } from "./travel-reports.mjs";
@@ -213,10 +215,26 @@ export function createApiHandler(env, { origins, development = false } = {}) {
   const yards = createYards(env);
   const desk = createYardDesk(env);
   const live = createYardLive();
-  const hotel = createYardHotel();
+  const hotel = createYardHotel({
+    file: env.YARD_HOTEL_FILE || defaultYardHotelFile(),
+  });
   const yardFeed = createYardFeed({
     file: env.YARD_FEED_FILE || defaultYardFeedFile(),
   });
+  const yardConnect = createYardConnect({
+    file: env.YARD_CONNECT_FILE || defaultYardConnectFile(),
+  });
+  const yardSale = createYardSale({
+    file: env.YARD_SALE_FILE || defaultYardSaleFile(),
+  });
+  async function connectOrYard(read, yard) {
+    try {
+      return await read();
+    } catch (err) {
+      if (err instanceof HttpError && err.status === 503) return yard();
+      throw err;
+    }
+  }
   const rtmp = createRtmpIngest();
   const lobby = createConsoleLobby({
     file:
@@ -506,7 +524,14 @@ export function createApiHandler(env, { origins, development = false } = {}) {
       }
       if (req.method === "GET" && followingListRoutes.has(path)) {
         const pubkey = authenticate(req, "", allowed);
-        return json(res, 200, await portfolio.following(pubkey));
+        try {
+          return json(res, 200, await portfolio.following(pubkey));
+        } catch (err) {
+          if (err instanceof HttpError && err.status === 503) {
+            return json(res, 200, yardFeed.following(pubkey));
+          }
+          throw err;
+        }
       }
       if (
         req.method === "GET" &&
@@ -668,12 +693,22 @@ export function createApiHandler(env, { origins, development = false } = {}) {
         return json(
           res,
           200,
-          await desk.listings(url.searchParams.get("yard") || ""),
+          await connectOrYard(
+            () => desk.listings(url.searchParams.get("yard") || ""),
+            () => yardSale.listings(url.searchParams.get("yard") || ""),
+          ),
         );
       }
       if (req.method === "GET" && path === "/api/yards/sale/escrows") {
         const pubkey = authenticate(req, "", allowed);
-        return json(res, 200, await desk.myEscrows(pubkey));
+        return json(
+          res,
+          200,
+          await connectOrYard(
+            () => desk.myEscrows(pubkey),
+            () => yardSale.escrows(pubkey),
+          ),
+        );
       }
       if (req.method === "GET" && path === "/api/yards/sale/copies") {
         const pubkey = authenticate(req, "", allowed);
@@ -734,17 +769,28 @@ export function createApiHandler(env, { origins, development = false } = {}) {
         return json(
           res,
           200,
-          await connect.opportunities({
-            orgId: url.searchParams.get("orgId") || "",
-            orgType: url.searchParams.get("type") || "",
-          }),
+          await connectOrYard(
+            () =>
+              connect.opportunities({
+                orgId: url.searchParams.get("orgId") || "",
+                orgType: url.searchParams.get("type") || "",
+              }),
+            () =>
+              yardConnect.opportunities({
+                orgId: url.searchParams.get("orgId") || "",
+                orgType: url.searchParams.get("type") || "",
+              }),
+          ),
         );
       }
       if (req.method === "GET" && path === "/api/connect/opportunity") {
         return json(
           res,
           200,
-          await connect.opportunity(url.searchParams.get("id") || ""),
+          await connectOrYard(
+            () => connect.opportunity(url.searchParams.get("id") || ""),
+            () => yardConnect.opportunity(url.searchParams.get("id") || ""),
+          ),
         );
       }
       if (req.method === "GET" && path === "/api/terms") {
@@ -804,23 +850,51 @@ export function createApiHandler(env, { origins, development = false } = {}) {
         return json(
           res,
           200,
-          await connect.interests(url.searchParams.get("opportunityId") || ""),
+          await connectOrYard(
+            () => connect.interests(url.searchParams.get("opportunityId") || ""),
+            () => yardConnect.interests(url.searchParams.get("opportunityId") || ""),
+          ),
         );
       }
       if (req.method === "GET" && path === "/api/connect/inbox") {
         const pubkey = authenticate(req, "", allowed);
-        return json(res, 200, await connect.inbox(pubkey));
-      }
-      if (req.method === "GET" && path === "/api/connect/my-interests") {
-        const pubkey = authenticate(req, "", allowed);
-        return json(res, 200, await connect.mine(pubkey));
-      }
-      if (req.method === "GET" && path === "/api/portfolio/follows") {
         return json(
           res,
           200,
-          await portfolio.followSummary(url.searchParams.get("handle") || ""),
+          await connectOrYard(
+            () => connect.inbox(pubkey),
+            () => yardConnect.inbox(pubkey),
+          ),
         );
+      }
+      if (req.method === "GET" && path === "/api/connect/my-interests") {
+        const pubkey = authenticate(req, "", allowed);
+        return json(
+          res,
+          200,
+          await connectOrYard(
+            () => connect.mine(pubkey),
+            () => yardConnect.mine(pubkey),
+          ),
+        );
+      }
+      if (req.method === "GET" && path === "/api/portfolio/follows") {
+        try {
+          return json(
+            res,
+            200,
+            await portfolio.followSummary(url.searchParams.get("handle") || ""),
+          );
+        } catch (err) {
+          if (err instanceof HttpError && err.status === 503) {
+            return json(
+              res,
+              200,
+              yardFeed.followSummary(url.searchParams.get("handle") || ""),
+            );
+          }
+          throw err;
+        }
       }
       if (req.method === "GET" && replyListRoutes.has(path)) {
         const postUid = url.searchParams.get("postUid") || "";
@@ -1055,6 +1129,9 @@ export function createApiHandler(env, { origins, development = false } = {}) {
             if (interactionType === "like") {
               return json(res, 200, yardFeed.like(body, pubkey));
             }
+            if (interactionType === "follow") {
+              return json(res, 200, yardFeed.follow(body, pubkey));
+            }
           }
           throw err;
         }
@@ -1164,10 +1241,24 @@ export function createApiHandler(env, { origins, development = false } = {}) {
         return json(res, 200, await desk.sendMessage(body, pubkey));
       }
       if (path === "/api/yards/sale") {
-        return json(res, 200, await desk.createListing(body, pubkey));
+        return json(
+          res,
+          200,
+          await connectOrYard(
+            () => desk.createListing(body, pubkey),
+            () => yardSale.create(body, pubkey),
+          ),
+        );
       }
       if (path === "/api/yards/sale/buy") {
-        return json(res, 200, await desk.buy(body, pubkey));
+        return json(
+          res,
+          200,
+          await connectOrYard(
+            () => desk.buy(body, pubkey),
+            () => yardSale.buy(body, pubkey),
+          ),
+        );
       }
       if (path === "/api/yards/sale/pass") {
         return json(res, 200, await desk.offerPass(body, pubkey));
@@ -1176,10 +1267,24 @@ export function createApiHandler(env, { origins, development = false } = {}) {
         return json(res, 200, await desk.buyPass(body, pubkey));
       }
       if (path === "/api/yards/sale/deliver") {
-        return json(res, 200, await desk.deliver(body, pubkey));
+        return json(
+          res,
+          200,
+          await connectOrYard(
+            () => desk.deliver(body, pubkey),
+            () => yardSale.deliver(body, pubkey),
+          ),
+        );
       }
       if (path === "/api/yards/sale/release") {
-        return json(res, 200, await desk.release(body, pubkey));
+        return json(
+          res,
+          200,
+          await connectOrYard(
+            () => desk.release(body, pubkey),
+            () => yardSale.release(body, pubkey),
+          ),
+        );
       }
       if (path === "/api/yards/events") {
         return json(res, 200, await yards.createEvent(body, pubkey));
@@ -1197,7 +1302,14 @@ export function createApiHandler(env, { origins, development = false } = {}) {
         return json(res, 200, await connect.createOpportunity(body, pubkey));
       }
       if (path === "/api/connect/interest") {
-        return json(res, 200, await connect.expressInterest(body, pubkey));
+        return json(
+          res,
+          200,
+          await connectOrYard(
+            () => connect.expressInterest(body, pubkey),
+            () => yardConnect.express(body, pubkey),
+          ),
+        );
       }
       if (path === "/api/connect/interest/status") {
         return json(res, 200, await connect.setStatus(body, pubkey));

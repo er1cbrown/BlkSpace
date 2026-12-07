@@ -1,11 +1,16 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  expressInterest,
   isOpportunitySaved,
+  listInterests,
   listOpportunities,
   listOrgs,
   listSavedOpportunityIds,
   toggleSavedOpportunity,
 } from "@/lib/project-connect";
+
+const hostedPost = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/hosted-api", () => ({ hostedPost }));
 
 describe("ProjectConnect saved opportunities", () => {
   beforeEach(() => {
@@ -117,5 +122,55 @@ describe("ProjectConnect beta demo", () => {
     const opps = await listOpportunities();
     expect(opps.some((o) => o.id === 90)).toBe(false);
     expect(opps.some((o) => o.title === "Beta: post a yard photo")).toBe(true);
+  });
+
+  it("shows another browser's hand on the campus card", async () => {
+    localStorage.setItem("blkspace_handle", "ada");
+    hostedPost.mockResolvedValue(
+      Response.json({
+        ok: true,
+        interest: { id: 1, handle: "ada", opportunityId: 11 },
+      }),
+    );
+    await expressInterest({
+      opportunityId: 11,
+      message: "tonight",
+      skillsSnapshot: "circuits",
+      classification: "Junior",
+    });
+    expect(hostedPost).toHaveBeenCalledWith(
+      "/api/connect/interest",
+      expect.objectContaining({ opportunityId: 11, handle: "ada" }),
+    );
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (String(url).includes("/api/connect/interests")) {
+          return Response.json({
+            ok: true,
+            interests: [
+              { id: 4, opportunityId: 11, handle: "beau", message: "I'm in" },
+            ],
+          });
+        }
+        if (String(url).includes("/api/connect/opportunities")) {
+          return Response.json({
+            ok: true,
+            opportunities: [{ id: 11, interestCount: 1 }],
+          });
+        }
+        return Response.json({ ok: false }, { status: 404 });
+      }),
+    );
+    try {
+      const opps = await listOpportunities();
+      expect(opps.find((opp) => opp.id === 11)?.interestCount).toBe(1);
+      expect(opps.some((opp) => opp.title === "Beta: post a yard photo")).toBe(
+        true,
+      );
+      await expect(listInterests(11)).resolves.toMatchObject([{ handle: "beau" }]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

@@ -1,7 +1,11 @@
 /**
- * In-memory yard hotel. One process, one room per yard, forgotten on restart.
- * Rules match src/lib/yard-hotel.ts. Fan-out is capped at HOTEL_CAP.
+ * Shared yard hotel. One JSON file, one room per yard.
+ * A restart keeps the floor, the furniture, the chat, and the people
+ * who were standing there. Rules match src/lib/yard-hotel.ts.
  */
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 export const HOTEL_COLS = 12;
 export const HOTEL_ROWS = 8;
@@ -114,6 +118,10 @@ function prune(room, now) {
   };
 }
 
+export function defaultYardHotelFile() {
+  return fileURLToPath(new URL("../tmp/yard-hotel.json", import.meta.url));
+}
+
 function overlaps(room, candidate) {
   const next = cells(candidate);
   return room.furniture.some((piece) =>
@@ -188,23 +196,122 @@ export function applyHotelStep(room, step, now) {
   return { ok: true, room: next, notice };
 }
 
-export function createYardHotel() {
+function cleanRoom(raw, freshSeen) {
+  const yardId = yardOf(raw?.yardId);
+  const seqValue = Number(raw?.seq);
+  const seq = Number.isSafeInteger(seqValue) && seqValue >= 0 ? seqValue : 0;
+  const furniture = [];
+  if (Array.isArray(raw?.furniture)) {
+    for (const piece of raw.furniture) {
+      if (furniture.length >= HOTEL_FURNITURE_MAX) break;
+      const spec = KINDS[piece?.kind];
+      const x = Number(piece?.x);
+      const y = Number(piece?.y);
+      if (!spec || !Number.isInteger(x) || !Number.isInteger(y)) continue;
+      const candidate = {
+        id: String(piece.id || `f${furniture.length + 1}`).slice(0, 16),
+        kind: piece.kind,
+        x,
+        y,
+      };
+      const inside = cells(candidate).every((cell) => inGrid(cell.x, cell.y));
+      if (!inside || overlaps({ furniture }, candidate)) continue;
+      furniture.push(candidate);
+    }
+  }
+  const occupants = [];
+  if (Array.isArray(raw?.occupants)) {
+    for (const person of raw.occupants) {
+      if (occupants.length >= HOTEL_CAP) break;
+      const clientId = clientOf(person?.clientId);
+      if (!clientId || occupants.some((row) => row.clientId === clientId)) continue;
+      const x = Number(person?.x);
+      const y = Number(person?.y);
+      if (!inGrid(x, y) || solidAt({ furniture }, x, y)) continue;
+      if (occupants.some((row) => row.x === x && row.y === y)) continue;
+      const handle = handleOf(person?.handle);
+      occupants.push({
+        clientId,
+        handle,
+        displayName: nameOf(person?.displayName, handle),
+        x,
+        y,
+        dir: DIRS.has(person?.dir) ? person.dir : "s",
+        doll: dollOf(person?.doll),
+        seenAt: freshSeen,
+      });
+    }
+  }
+  const chat = [];
+  if (Array.isArray(raw?.chat)) {
+    for (const line of raw.chat.slice(-HOTEL_CHAT_MAX)) {
+      const text = sayOf(line?.text);
+      const clientId = clientOf(line?.clientId);
+      if (!text || !clientId) continue;
+      chat.push({
+        id: String(line.id || `c${chat.length + 1}`).slice(0, 16),
+        clientId,
+        handle: handleOf(line?.handle),
+        text,
+        at: Number.isFinite(Number(line?.at)) ? Number(line.at) : freshSeen,
+      });
+    }
+  }
+  return { yardId, seq, occupants, furniture, chat };
+}
+
+export function createYardHotel({ file } = {}) {
   const rooms = new Map();
+
+  function flush() {
+    if (!file) return;
+    mkdirSync(path.dirname(file), { recursive: true });
+    const tmp = `${file}.${process.pid}.tmp`;
+    writeFileSync(tmp, JSON.stringify({ rooms: [...rooms.values()] }));
+    renameSync(tmp, file);
+  }
+
+  function load() {
+    if (!file) return;
+    const freshSeen = Date.now();
+    try {
+      const parsed = JSON.parse(readFileSync(file, "utf8"));
+      const list = Array.isArray(parsed?.rooms) ? parsed.rooms : [];
+      for (const raw of list) {
+        const room = cleanRoom(raw, freshSeen);
+        if (!rooms.has(room.yardId)) rooms.set(room.yardId, room);
+      }
+    } catch {
+      /* first run, or a torn file */
+    }
+    if ([...rooms.values()].some((room) => room.occupants.length > 0)) flush();
+  }
+
   function roomFor(yardId) {
     const yard = yardOf(yardId);
     if (!rooms.has(yard)) rooms.set(yard, empty(yard));
     return rooms.get(yard);
   }
+
+  function commit(room) {
+    rooms.set(room.yardId, room);
+    flush();
+  }
+
+  load();
+
   return {
     snapshot(yardId, now = Date.now()) {
-      const current = prune(roomFor(yardId), now);
-      rooms.set(current.yardId, current);
+      const before = roomFor(yardId);
+      const current = prune(before, now);
+      if (current.occupants.length !== before.occupants.length) commit(current);
+      else rooms.set(current.yardId, current);
       return { ok: true, shared: true, cap: HOTEL_CAP, room: current };
     },
     step(input, now = Date.now()) {
       const yard = yardOf(input?.yardId);
       const result = applyHotelStep(roomFor(yard), input || {}, now);
-      rooms.set(result.room.yardId, result.room);
+      commit(result.room);
       return { ...result, shared: true, cap: HOTEL_CAP };
     },
   };

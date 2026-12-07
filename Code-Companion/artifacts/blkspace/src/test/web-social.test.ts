@@ -5,6 +5,7 @@ import {
   fetchFollowSummary,
   followHostedHandle,
   getFollowing,
+  refreshHostedFollowing,
   isPostLiked,
   likeHostedPost,
 } from "@/lib/web-userspace";
@@ -87,6 +88,24 @@ describe("shared likes and follows", () => {
       "/api/portfolio/interactions/follow",
       expect.objectContaining({ targetHandle: "bob", desiredState: true }),
     );
+  });
+
+  it("loads a follow saved on the yard", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        Response.json({
+          ok: true,
+          following: [{ handle: "beau" }],
+        }),
+      ),
+    );
+    try {
+      await expect(refreshHostedFollowing()).resolves.toEqual(["beau"]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(getFollowing()).toEqual(["beau"]);
   });
 
   it("reads the public follow list", async () => {

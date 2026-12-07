@@ -192,6 +192,64 @@ describe("yard feed likes", () => {
   });
 });
 
+describe("yard feed follows", () => {
+  test("a follow survives a reload and stays one per account", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "yard-follow-"));
+    const file = path.join(dir, "yard-feed.json");
+    try {
+      const feed = createYardFeed({ file });
+      feed.save(post(), pubkey);
+      expect(() =>
+        feed.follow({ targetHandle: "beau_yard", desiredState: true }, pubkey),
+      ).toThrow(/does not exist/);
+      feed.save(
+        post({
+          id: 1700000000002,
+          postUid: "web-post-beau-0002",
+          authorHandle: "beau_yard",
+          authorDisplayName: "Beau",
+          content: "from the other browser",
+        }),
+        other,
+      );
+      expect(() =>
+        feed.follow({ targetHandle: "ada_yard", desiredState: true }, pubkey),
+      ).toThrow(/another account/);
+      const followed = feed.follow(
+        { targetHandle: "beau_yard", desiredState: true },
+        pubkey,
+      );
+      expect(followed.following).toBe(true);
+      expect(followed.followersCount).toBe(1);
+      expect(
+        feed.follow({ targetHandle: "beau_yard", desiredState: true }, pubkey)
+          .followersCount,
+      ).toBe(1);
+      const again = createYardFeed({ file });
+      expect(again.followSummary("beau_yard")).toMatchObject({
+        followersCount: 1,
+        followingCount: 0,
+      });
+      expect(again.followSummary("@ada_yard").followingCount).toBe(1);
+      expect(again.following(pubkey).following.map((row) => row.handle)).toEqual([
+        "beau_yard",
+      ]);
+      const gone = again.follow(
+        { targetHandle: "beau_yard", desiredState: false },
+        pubkey,
+      );
+      expect(gone.following).toBe(false);
+      expect(gone.followersCount).toBe(0);
+      expect(
+        again.follow({ targetHandle: "beau_yard", desiredState: false }, pubkey)
+          .followersCount,
+      ).toBe(0);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+});
+
 describe("yard feed http", () => {
   test("two signed browsers share one feed when Turso is unset", async () => {
     const dir = await mkdtemp(path.join(tmpdir(), "yard-feed-http-"));
@@ -383,6 +441,107 @@ describe("yard feed http", () => {
       );
       expect(adaView.body.rows[0].liked).toBe(true);
       expect(adaView.body.rows[0].likesCount).toBe(1);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("two signed browsers share a follow after a restart", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "yard-follow-http-"));
+    const file = path.join(dir, "yard-feed.json");
+    const adaKey = generateSecretKey();
+    const beauKey = generateSecretKey();
+    try {
+      const handler = createApiHandler(
+        { YARD_FEED_FILE: file },
+        { development: true },
+      );
+      const adaBody = post({ postUid: "web-post-follow-ada", content: "Ada is here" });
+      const adaRaw = JSON.stringify(adaBody);
+      const ada = await call(
+        handler,
+        "POST",
+        "/api/portfolio/post",
+        adaBody,
+        proof("/api/portfolio/post", adaRaw, adaKey),
+      );
+      expect(ada.status).toBe(200);
+      const beauBody = post({
+        id: 1700000000099,
+        postUid: "web-post-follow-beau",
+        authorHandle: "beau_http",
+        content: "Beau can see the yard",
+      });
+      const beauRaw = JSON.stringify(beauBody);
+      await call(
+        handler,
+        "POST",
+        "/api/portfolio/post",
+        beauBody,
+        proof("/api/portfolio/post", beauRaw, beauKey),
+      );
+      const followBody = {
+        targetHandle: "ada_yard",
+        desiredState: true,
+        actionUid: "follow-beau-0001",
+      };
+      const followRaw = JSON.stringify(followBody);
+      const followed = await call(
+        handler,
+        "POST",
+        "/api/portfolio/interactions/follow",
+        followBody,
+        proof("/api/portfolio/interactions/follow", followRaw, beauKey),
+      );
+      expect(followed.status).toBe(200);
+      expect(followed.body).toMatchObject({
+        ok: true,
+        storage: "yard",
+        following: true,
+        followersCount: 1,
+      });
+      const summary = await call(
+        handler,
+        "GET",
+        "/api/portfolio/follows?handle=ada_yard",
+      );
+      expect(summary.body.followersCount).toBe(1);
+      expect(summary.body.followingCount).toBe(0);
+      const listPath = "/api/portfolio/following";
+      const beauList = await call(
+        handler,
+        "GET",
+        listPath,
+        null,
+        proof(listPath, "", beauKey, "GET"),
+      );
+      expect(beauList.status).toBe(200);
+      expect(beauList.body.following.map((row) => row.handle)).toEqual(["ada_yard"]);
+      const restarted = createApiHandler(
+        { YARD_FEED_FILE: file },
+        { development: true },
+      );
+      const kept = await call(
+        restarted,
+        "GET",
+        "/api/portfolio/follows?handle=ada_yard",
+      );
+      expect(kept.body.followersCount).toBe(1);
+      const unfollowBody = {
+        targetHandle: "ada_yard",
+        desiredState: false,
+        actionUid: "unfollow-beau-0001",
+      };
+      const unfollowRaw = JSON.stringify(unfollowBody);
+      const unfollowed = await call(
+        restarted,
+        "POST",
+        "/api/portfolio/interactions/follow",
+        unfollowBody,
+        proof("/api/portfolio/interactions/follow", unfollowRaw, beauKey),
+      );
+      expect(unfollowed.body.following).toBe(false);
+      expect(unfollowed.body.followersCount).toBe(0);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }

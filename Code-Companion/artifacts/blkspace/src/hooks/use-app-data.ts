@@ -788,6 +788,7 @@ export function useTauriMarketplace() {
     },
     // Web demo store works without Tauri
     enabled: true,
+    refetchInterval: 5_000,
   });
 }
 
@@ -799,6 +800,7 @@ export function useMyEscrows() {
       return listMyEscrows();
     },
     enabled: true,
+    refetchInterval: 5_000,
   });
 }
 

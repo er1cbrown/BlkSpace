@@ -52,6 +52,7 @@ import {
   getYardCred,
   listInbox,
   listMyInterests,
+  listInterests,
   listOpportunities,
   listSavedOpportunityIds,
   listOrgs,
@@ -144,6 +145,7 @@ function ConnectHub() {
       listOpportunities({
         orgType: filter === "all" ? undefined : filter,
       }),
+    refetchInterval: 5_000,
   });
   const { data: cred } = useQuery({
     queryKey: ["connect", "cred", handle],
@@ -1007,6 +1009,11 @@ function OpportunityDetailPage({ oppId }: { oppId: number }) {
     queryKey: ["connect", "opp", oppId],
     queryFn: () => getOpportunity(oppId),
   });
+  const { data: hands = [] } = useQuery({
+    queryKey: ["connect", "interests", oppId],
+    queryFn: () => listInterests(oppId),
+    refetchInterval: 5_000,
+  });
   const [message, setMessage] = useState("");
   const [skills, setSkills] = useState("");
   const [classification, setClassification] = useState("Junior");
@@ -1093,6 +1100,12 @@ function OpportunityDetailPage({ oppId }: { oppId: number }) {
             <p className="text-sm leading-relaxed whitespace-pre-wrap">
               {opp.description}
             </p>
+            {hands.length > 0 && (
+              <p className="text-sm">
+                {hands.map((hand) => `@${hand.handle}`).join(", ")} raised a
+                hand.
+              </p>
+            )}
             <div className="flex flex-wrap gap-1.5">
               {tags.map((t) => (
                 <Badge key={t} variant="secondary">

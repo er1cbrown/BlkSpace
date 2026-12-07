@@ -1,7 +1,7 @@
 /**
  * Shared yard feed for the dev server when Turso is not configured.
- * One JSON file. Two browsers read the same posts, replies, and likes
- * after a restart.
+ * One JSON file. Two browsers read the same posts, replies, likes, and
+ * follows after a restart.
  */
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -11,6 +11,7 @@ import { HttpError } from "./http.mjs";
 const MAX_POSTS = 200;
 const MAX_REPLIES = 400;
 const MAX_LIKES = 2_000;
+const MAX_FOLLOWS = 2_000;
 const HANDLE_RE = /^[a-z0-9_-]{3,30}$/;
 const UID_RE = /^[A-Za-z0-9._:-]{8,80}$/;
 
@@ -114,6 +115,7 @@ export function createYardFeed({ file } = {}) {
   const posts = [];
   const replies = [];
   const likes = [];
+  const follows = [];
   const handles = new Map();
 
   function load() {
@@ -133,6 +135,17 @@ export function createYardFeed({ file } = {}) {
           if (!/^[0-9a-f]{64}$/.test(key)) continue;
           if (likes.some((row) => row.postId === postId && row.pubkey === key)) continue;
           likes.push({ postId, pubkey: key });
+        }
+      }
+      if (Array.isArray(parsed.follows)) {
+        for (const follow of parsed.follows.slice(0, MAX_FOLLOWS)) {
+          const follower = String(follow?.follower || "").trim().toLowerCase();
+          const targetHandle = String(follow?.targetHandle || "").trim().toLowerCase();
+          if (!/^[0-9a-f]{64}$/.test(follower) || !HANDLE_RE.test(targetHandle)) continue;
+          if (follows.some((row) => row.follower === follower && row.targetHandle === targetHandle)) {
+            continue;
+          }
+          follows.push({ follower, targetHandle });
         }
       }
       for (const [handle, pubkey] of Object.entries(parsed.handles || {})) {
@@ -162,6 +175,7 @@ export function createYardFeed({ file } = {}) {
         posts: posts.slice(0, MAX_POSTS),
         replies,
         likes,
+        follows,
         handles: Object.fromEntries(handles),
       }),
     );
@@ -177,6 +191,18 @@ export function createYardFeed({ file } = {}) {
       );
     }
     handles.set(handle, key);
+  }
+
+  function handleFor(pubkey) {
+    const key = String(pubkey || "").trim().toLowerCase();
+    for (const [handle, owner] of handles) {
+      if (owner === key) return handle;
+    }
+    return "";
+  }
+
+  function targetHandleFrom(value) {
+    return cleanText(value, 30).toLowerCase().replace(/^@/, "");
   }
 
   function findPost(body) {
@@ -278,6 +304,86 @@ export function createYardFeed({ file } = {}) {
         likesCount,
         likes_count: likesCount,
         counts: { likes: likesCount },
+      };
+    },
+    follow(body, pubkey) {
+      const key = String(pubkey || "").trim().toLowerCase();
+      if (!/^[0-9a-f]{64}$/.test(key)) {
+        throw new HttpError(401, "Sign in again to save posts or upload media.");
+      }
+      const targetHandle = targetHandleFrom(
+        body?.targetHandle || body?.target_handle || body?.handle,
+      );
+      if (!HANDLE_RE.test(targetHandle)) throw new HttpError(400, "Use a valid handle.");
+      const owner = handles.get(targetHandle);
+      if (!owner) throw new HttpError(404, "The account does not exist.");
+      if (owner === key) throw new HttpError(400, "Follow another account.");
+      const desired = desiredLike(body);
+      const index = follows.findIndex(
+        (row) => row.follower === key && row.targetHandle === targetHandle,
+      );
+      if (desired && index < 0) {
+        if (follows.length >= MAX_FOLLOWS) follows.shift();
+        follows.push({ follower: key, targetHandle });
+        flush();
+      } else if (!desired && index >= 0) {
+        follows.splice(index, 1);
+        flush();
+      }
+      const followersCount = follows.filter((row) => row.targetHandle === targetHandle).length;
+      const followingCount = follows.filter((row) => row.follower === key).length;
+      return {
+        ok: true,
+        storage: "yard",
+        type: "follow",
+        targetHandle,
+        targetPubkey: owner,
+        following: desired,
+        desiredState: desired,
+        followersCount,
+        followingCount,
+        counts: { followers: followersCount, following: followingCount },
+        viewerState: { following: desired },
+      };
+    },
+    following(pubkey) {
+      const key = String(pubkey || "").trim().toLowerCase();
+      const rows = follows
+        .filter((row) => row.follower === key)
+        .map((row) => {
+          const targetPubkey = handles.get(row.targetHandle) || "";
+          return {
+            handle: row.targetHandle,
+            pubkey: targetPubkey,
+            targetPubkey,
+            following: true,
+          };
+        });
+      return { ok: true, storage: "yard", rows, following: rows, items: rows };
+    },
+    followSummary(handle) {
+      const targetHandle = targetHandleFrom(handle);
+      if (!HANDLE_RE.test(targetHandle)) throw new HttpError(400, "Use a valid handle.");
+      const owner = handles.get(targetHandle);
+      if (!owner) throw new HttpError(404, "The account does not exist.");
+      const followers = follows
+        .filter((row) => row.targetHandle === targetHandle)
+        .map((row) => ({ handle: handleFor(row.follower), pubkey: row.follower }));
+      const following = follows
+        .filter((row) => row.follower === owner)
+        .map((row) => ({
+          handle: row.targetHandle,
+          pubkey: handles.get(row.targetHandle) || "",
+        }));
+      return {
+        ok: true,
+        storage: "yard",
+        handle: targetHandle,
+        pubkey: owner,
+        followersCount: followers.length,
+        followingCount: following.length,
+        followers,
+        following,
       };
     },
     reply(body, pubkey) {

@@ -348,6 +348,7 @@ export async function createMarketplaceListing(args: {
         isNft: args.isNft,
         fulfillmentMode: args.fulfillmentMode,
         deliveryHint: args.deliveryHint,
+        handle: getCurrentHandle(),
       });
       return Number(saved.id);
     } catch (err) {
@@ -429,7 +430,10 @@ export async function buyMarketplaceListing(
 ): Promise<Record<string, unknown>> {
   if (!isTauri()) {
     try {
-      return await salePost("/api/yards/sale/buy", { listingId });
+      return await salePost("/api/yards/sale/buy", {
+        listingId,
+        handle: getCurrentHandle(),
+      });
     } catch (err) {
       if (!signedOut(err)) throw err;
     }
@@ -545,6 +549,7 @@ export async function escrowMarkDelivered(
       return await salePost("/api/yards/sale/deliver", {
         escrowId,
         deliveryRef,
+        handle: getCurrentHandle(),
       });
     } catch (err) {
       if (!signedOut(err)) throw err;
@@ -586,7 +591,10 @@ export async function escrowConfirmRelease(
 ): Promise<Record<string, unknown>> {
   if (!isTauri()) {
     try {
-      return await salePost("/api/yards/sale/release", { escrowId });
+      return await salePost("/api/yards/sale/release", {
+        escrowId,
+        handle: getCurrentHandle(),
+      });
     } catch (err) {
       if (!signedOut(err)) throw err;
     }

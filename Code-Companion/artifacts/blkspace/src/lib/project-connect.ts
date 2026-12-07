@@ -599,16 +599,26 @@ export async function listOpportunities(opts?: {
   if (opts?.orgId) params.set("orgId", opts.orgId);
   if (opts?.orgType && opts.orgType !== "all") params.set("type", opts.orgType);
   const query = params.toString();
-  const remote = await connectGet(
-    `/api/connect/opportunities${query ? `?${query}` : ""}`,
-  );
-  if (Array.isArray(remote?.opportunities)) {
-    return remote.opportunities as ConnectOpportunity[];
-  }
   let list = loadWeb().opps.filter((o) => o.status === "open");
   if (opts?.orgId) list = list.filter((o) => o.orgId === opts.orgId);
   if (opts?.orgType && opts.orgType !== "all") {
     list = list.filter((o) => o.orgType === opts.orgType);
+  }
+  const remote = await connectGet(
+    `/api/connect/opportunities${query ? `?${query}` : ""}`,
+  );
+  if (Array.isArray(remote?.opportunities)) {
+    const counts = new Map(
+      remote.opportunities.map((row: { id?: number; interestCount?: number }) => [
+        Number(row.id),
+        Number(row.interestCount) || 0,
+      ]),
+    );
+    list = list.map((opp) =>
+      counts.has(opp.id)
+        ? { ...opp, interestCount: counts.get(opp.id) ?? 0 }
+        : opp,
+    );
   }
   return list;
 }
@@ -644,8 +654,15 @@ export async function getOpportunity(
   const remote = await connectGet(
     `/api/connect/opportunity?id=${encodeURIComponent(String(id))}`,
   );
+  const local = loadWeb().opps.find((o) => o.id === id) ?? null;
+  if (local && remote?.opportunity) {
+    return {
+      ...local,
+      interestCount: Number(remote.opportunity.interestCount) || 0,
+    };
+  }
   if (remote?.opportunity) return remote.opportunity as ConnectOpportunity;
-  return loadWeb().opps.find((o) => o.id === id) ?? null;
+  return local;
 }
 
 /** Faculty / lead can post only for orgs they own (web) or created. */
@@ -791,6 +808,7 @@ export async function expressInterest(input: {
   try {
     const saved = await connectPost("/api/connect/interest", {
       ...input,
+      handle: getCurrentHandle(),
       gpa: gpaVal,
       gpaShared: share,
     });
