@@ -1854,6 +1854,7 @@ export function useTauriListYardEvents(communityId: string) {
       return listYardEvents(communityId, getCurrentHandle() || undefined);
     },
     enabled: !!communityId,
+    refetchInterval: 5_000,
   });
 }
 
@@ -1915,6 +1916,7 @@ export function useEventGuests(eventId: number | null) {
       return listEventGuests(eventId);
     },
     enabled: !!eventId,
+    refetchInterval: 5_000,
   });
 }
 

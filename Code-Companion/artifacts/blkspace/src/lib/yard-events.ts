@@ -337,6 +337,7 @@ export async function createYardEvent(args: {
       startsAt: args.startsAt,
       endsAt: args.endsAt ?? null,
       capacity: args.capacity ?? null,
+      handle: getCurrentHandle(),
     });
     if (saved.event) return saved.event as YardEvent;
   } catch (err) {
@@ -382,7 +383,11 @@ export async function rsvpYardEvent(
     });
   }
   try {
-    const saved = await yardPost("/api/yards/rsvp", { eventId, status });
+    const saved = await yardPost("/api/yards/rsvp", {
+      eventId,
+      status,
+      handle: getCurrentHandle(),
+    });
     return {
       rsvped: true,
       status: String(saved.status || status),
@@ -455,7 +460,10 @@ export async function cancelYardEventRsvp(eventId: number): Promise<boolean> {
     });
   }
   try {
-    await yardPost("/api/yards/rsvp/cancel", { eventId });
+    await yardPost("/api/yards/rsvp/cancel", {
+      eventId,
+      handle: getCurrentHandle(),
+    });
     return true;
   } catch (err) {
     if (!signedOut(err)) throw err;

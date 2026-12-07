@@ -16,6 +16,7 @@ import { createYardConnect, defaultYardConnectFile } from "./yard-connect.mjs";
 import { createYardSale, defaultYardSaleFile } from "./yard-sale.mjs";
 import { createYardMail, defaultYardMailFile } from "./yard-mail.mjs";
 import { createYardChannel, defaultYardChannelFile } from "./yard-channel.mjs";
+import { createYardNight, defaultYardNightFile } from "./yard-night.mjs";
 import { createRtmpIngest } from "./rtmp-ingest.mjs";
 import { createConsoleLobby } from "./console-lobby.mjs";
 import { createTravelReports } from "./travel-reports.mjs";
@@ -234,6 +235,9 @@ export function createApiHandler(env, { origins, development = false } = {}) {
   });
   const yardChannel = createYardChannel({
     file: env.YARD_CHANNEL_FILE || defaultYardChannelFile(),
+  });
+  const yardNight = createYardNight({
+    file: env.YARD_NIGHT_FILE || defaultYardNightFile(),
   });
   async function connectOrYard(read, yard) {
     try {
@@ -780,14 +784,20 @@ export function createApiHandler(env, { origins, development = false } = {}) {
         return json(
           res,
           200,
-          await yards.events(url.searchParams.get("yard") || "", viewer),
+          await connectOrYard(
+            () => yards.events(url.searchParams.get("yard") || "", viewer),
+            () => yardNight.events(url.searchParams.get("yard") || "", viewer),
+          ),
         );
       }
       if (req.method === "GET" && path === "/api/yards/guests") {
         return json(
           res,
           200,
-          await yards.guests(url.searchParams.get("eventId") || ""),
+          await connectOrYard(
+            () => yards.guests(url.searchParams.get("eventId") || ""),
+            () => yardNight.guests(url.searchParams.get("eventId") || ""),
+          ),
         );
       }
       if (req.method === "GET" && path === "/api/connect/orgs") {
@@ -1351,13 +1361,34 @@ export function createApiHandler(env, { origins, development = false } = {}) {
         );
       }
       if (path === "/api/yards/events") {
-        return json(res, 200, await yards.createEvent(body, pubkey));
+        return json(
+          res,
+          200,
+          await connectOrYard(
+            () => yards.createEvent(body, pubkey),
+            () => yardNight.create(body, pubkey),
+          ),
+        );
       }
       if (path === "/api/yards/rsvp") {
-        return json(res, 200, await yards.rsvp(body, pubkey));
+        return json(
+          res,
+          200,
+          await connectOrYard(
+            () => yards.rsvp(body, pubkey),
+            () => yardNight.rsvp(body, pubkey),
+          ),
+        );
       }
       if (path === "/api/yards/rsvp/cancel") {
-        return json(res, 200, await yards.cancelRsvp(body, pubkey));
+        return json(
+          res,
+          200,
+          await connectOrYard(
+            () => yards.cancelRsvp(body, pubkey),
+            () => yardNight.cancel(body, pubkey),
+          ),
+        );
       }
       if (path === "/api/connect/org") {
         return json(res, 200, await connect.createOrg(body, pubkey));

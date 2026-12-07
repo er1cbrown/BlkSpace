@@ -188,8 +188,9 @@ function CreateEventDialog({
         <DialogHeader>
           <DialogTitle>Host a yard event</DialogTitle>
           <DialogDescription>
-            Community service, mixers, club nights — members RSVP for a free or
-            paid pass. Track guests and check in at the door.
+            {isTauri()
+              ? "Community service, mixers, club nights — members RSVP for a free or paid pass. Track guests and check in at the door."
+              : "Post the club night. The pass is free. The going count stays on the yard."}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3 py-2">
@@ -258,11 +259,17 @@ function CreateEventDialog({
             </div>
             <div className="space-y-1.5">
               <Label>Ticket (WB)</Label>
-              <Input
-                type="number"
-                value={ticketPrice}
-                onChange={(e) => setTicketPrice(e.target.value)}
-              />
+              {isTauri() ? (
+                <Input
+                  type="number"
+                  value={ticketPrice}
+                  onChange={(e) => setTicketPrice(e.target.value)}
+                />
+              ) : (
+                <p className="text-sm text-muted-foreground h-9 flex items-center">
+                  0 practice credits
+                </p>
+              )}
             </div>
           </div>
           <div className="space-y-1.5">
@@ -677,7 +684,9 @@ export function YardEventsPanel({
         <div>
           <h3 className="font-semibold text-sm">Yard events & tickets</h3>
           <p className="text-xs text-muted-foreground">
-            RSVP · free/paid pass · capacity · club exclusive · guest check-in
+            {isTauri()
+              ? "RSVP · free/paid pass · capacity · club exclusive · guest check-in"
+              : "The going count stays on the yard."}
           </p>
         </div>
         <CreateEventDialog
