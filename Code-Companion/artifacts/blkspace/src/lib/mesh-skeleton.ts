@@ -67,6 +67,7 @@ export const USE_CASE_PALETTE = [
   "tribute-gold",
   "connect-cred",
   "arcade-newgrounds",
+  "yard-room",
   "clinyard-focus",
   "omega-org", // campus org such as NSBE or SNMA. One palette entry, not its own app.
 ] as const;

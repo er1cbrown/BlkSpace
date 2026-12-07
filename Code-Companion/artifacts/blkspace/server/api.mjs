@@ -10,6 +10,8 @@ import { createConnect } from "./connect.mjs";
 import { createYards } from "./yards.mjs";
 import { createYardDesk } from "./yard-desk.mjs";
 import { createYardLive } from "./yard-live.mjs";
+import { createYardHotel } from "./yard-hotel.mjs";
+import { createYardFeed, defaultYardFeedFile } from "./yard-feed.mjs";
 import { createRtmpIngest } from "./rtmp-ingest.mjs";
 import { createConsoleLobby } from "./console-lobby.mjs";
 import { createTravelReports } from "./travel-reports.mjs";
@@ -211,6 +213,10 @@ export function createApiHandler(env, { origins, development = false } = {}) {
   const yards = createYards(env);
   const desk = createYardDesk(env);
   const live = createYardLive();
+  const hotel = createYardHotel();
+  const yardFeed = createYardFeed({
+    file: env.YARD_FEED_FILE || defaultYardFeedFile(),
+  });
   const rtmp = createRtmpIngest();
   const lobby = createConsoleLobby({
     file:
@@ -471,17 +477,32 @@ export function createApiHandler(env, { origins, development = false } = {}) {
         if (req.headers.authorization) {
           viewerPubkey = authenticate(req, "", allowed);
         }
-        return json(
-          res,
-          200,
-          await portfolio.posts({
-            town: url.searchParams.get("town") || "",
-            channel: url.searchParams.get("channel") || "",
-            limit: url.searchParams.get("limit") || undefined,
-            cursor: url.searchParams.get("cursor") || "",
-            viewerPubkey,
-          }),
-        );
+        try {
+          return json(
+            res,
+            200,
+            await portfolio.posts({
+              town: url.searchParams.get("town") || "",
+              channel: url.searchParams.get("channel") || "",
+              limit: url.searchParams.get("limit") || undefined,
+              cursor: url.searchParams.get("cursor") || "",
+              viewerPubkey,
+            }),
+          );
+        } catch (err) {
+          if (err instanceof HttpError && err.status === 503) {
+            return json(
+              res,
+              200,
+              yardFeed.list({
+                town: url.searchParams.get("town") || "",
+                limit: url.searchParams.get("limit") || 50,
+                viewerPubkey,
+              }),
+            );
+          }
+          throw err;
+        }
       }
       if (req.method === "GET" && followingListRoutes.has(path)) {
         const pubkey = authenticate(req, "", allowed);
@@ -521,6 +542,13 @@ export function createApiHandler(env, { origins, development = false } = {}) {
           ok: true,
           sessions: live.list(url.searchParams.get("yard") || ""),
         });
+      }
+      if (req.method === "GET" && path === "/api/yards/hotel") {
+        return json(res, 200, hotel.snapshot(url.searchParams.get("yard") || "tsu"));
+      }
+      if (req.method === "POST" && path === "/api/yards/hotel") {
+        const parsed = await readJson(req, 8 * 1024);
+        return json(res, 200, hotel.step(parsed.body));
       }
       if (req.method === "GET" && path === "/api/yards/rooms") {
         return json(
@@ -795,14 +823,26 @@ export function createApiHandler(env, { origins, development = false } = {}) {
         );
       }
       if (req.method === "GET" && replyListRoutes.has(path)) {
-        return json(
-          res,
-          200,
-          await portfolio.replies(url.searchParams.get("postUid"), {
-            limit: url.searchParams.get("limit") || undefined,
-            cursor: url.searchParams.get("cursor") || "",
-          }),
-        );
+        const postUid = url.searchParams.get("postUid") || "";
+        const postId = url.searchParams.get("postId") || "";
+        try {
+          if (!postUid) {
+            throw new HttpError(503, "Shared post storage is not configured.");
+          }
+          return json(
+            res,
+            200,
+            await portfolio.replies(postUid, {
+              limit: url.searchParams.get("limit") || undefined,
+              cursor: url.searchParams.get("cursor") || "",
+            }),
+          );
+        } catch (err) {
+          if (err instanceof HttpError && err.status === 503) {
+            return json(res, 200, yardFeed.replies({ postId, postUid }));
+          }
+          throw err;
+        }
       }
       if (req.method === "GET" && path === "/api/portfolio/blob")
         return json(res, 200, await portfolio.blob(url.searchParams.get("id")));
@@ -994,22 +1034,30 @@ export function createApiHandler(env, { origins, development = false } = {}) {
       }
 
       if (routeKind) {
-        if (routeKind === "dispatch") {
-          const type = body.type || body.action || body.kind;
-          if (typeof type !== "string") {
-            throw new HttpError(400, "Interaction type is required.");
-          }
+        const interactionType =
+          routeKind === "dispatch"
+            ? body.type || body.action || body.kind
+            : routeKind;
+        if (routeKind === "dispatch" && typeof interactionType !== "string") {
+          throw new HttpError(400, "Interaction type is required.");
+        }
+        try {
           return json(
             res,
             200,
-            await dispatchInteraction(type, portfolio, body, pubkey),
+            await dispatchInteraction(interactionType, portfolio, body, pubkey),
           );
+        } catch (err) {
+          if (err instanceof HttpError && err.status === 503) {
+            if (interactionType === "reply") {
+              return json(res, 200, yardFeed.reply(body, pubkey));
+            }
+            if (interactionType === "like") {
+              return json(res, 200, yardFeed.like(body, pubkey));
+            }
+          }
+          throw err;
         }
-        return json(
-          res,
-          200,
-          await dispatchInteraction(routeKind, portfolio, body, pubkey),
-        );
       }
 
       if (path === "/api/yards/channels") {
@@ -1176,29 +1224,36 @@ export function createApiHandler(env, { origins, development = false } = {}) {
         return json(res, 200, await hubs.payout(body));
       }
       if (path === "/api/portfolio/post") {
-        const saved = await portfolio.savePost(
-          body,
-          pubkey,
-          development ? req.headers.host || "" : "",
-        );
-        const handle =
-          typeof body.authorHandle === "string"
-            ? body.authorHandle.trim().toLowerCase()
-            : "";
-        let abuse = null;
-        if (handle) {
-          try {
-            abuse = await desk.midfFor(handle);
-          } catch {
-            abuse = null;
+        const respond = (saved, abuse) =>
+          json(res, 200, {
+            ...saved,
+            maliciousScore: abuse?.overall ?? 0,
+            riskLevel: abuse?.risk ?? "low",
+            paused: Boolean(abuse?.paused),
+          });
+        try {
+          const saved = await portfolio.savePost(
+            body,
+            pubkey,
+            development ? req.headers.host || "" : "",
+          );
+          const handle =
+            typeof body.authorHandle === "string"
+              ? body.authorHandle.trim().toLowerCase()
+              : "";
+          let abuse = null;
+          if (handle) {
+            try {
+              abuse = await desk.midfFor(handle);
+            } catch {
+              abuse = null;
+            }
           }
+          return respond(saved, abuse);
+        } catch (err) {
+          if (!(err instanceof HttpError) || err.status !== 503) throw err;
+          return respond(yardFeed.save(body, pubkey), null);
         }
-        return json(res, 200, {
-          ...saved,
-          maliciousScore: abuse?.overall ?? 0,
-          riskLevel: abuse?.risk ?? "low",
-          paused: Boolean(abuse?.paused),
-        });
       }
       uploadLimit(pubkey);
       return json(res, 200, { ok: true, ...(await uploadTarget(env, body)) });

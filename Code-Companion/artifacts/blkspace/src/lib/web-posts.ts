@@ -60,6 +60,126 @@ export function listWebReplies(postId: number): WebReply[] {
   return loadReplies().filter((reply) => reply.postId === postId);
 }
 
+function replyFromRow(row: Record<string, unknown>): WebReply | null {
+  const id = Number(row.id);
+  const postId = Number(row.postId ?? row.post_id);
+  const content = typeof row.content === "string" ? row.content.trim() : "";
+  const authorHandle = String(row.authorHandle ?? row.author_handle ?? "");
+  if (!id || !postId || !content || !authorHandle) return null;
+  const replyUid = String(row.replyUid ?? row.reply_uid ?? "");
+  const display = String(row.authorDisplayName ?? "").trim();
+  return {
+    id,
+    replyUid: replyUid || undefined,
+    postId,
+    authorHandle,
+    authorDisplayName: display || authorHandle,
+    authorAvatarUrl: "",
+    content,
+    createdAt: String(row.createdAt ?? row.created_at ?? new Date().toISOString()),
+  };
+}
+
+/** Fold shared replies into this browser. Same replyUid updates in place. */
+export function mergeSharedReplies(rows: unknown): void {
+  if (!Array.isArray(rows)) return;
+  const local = loadReplies();
+  for (const row of rows) {
+    if (!row || typeof row !== "object") continue;
+    const reply = replyFromRow(row as Record<string, unknown>);
+    if (!reply) continue;
+    const index = local.findIndex(
+      (item) =>
+        item.id === reply.id ||
+        (reply.replyUid && item.replyUid && item.replyUid === reply.replyUid),
+    );
+    if (index >= 0) local[index] = { ...local[index], ...reply };
+    else local.push(reply);
+  }
+  saveReplies(local);
+}
+
+export async function refreshYardReplies(postId: number): Promise<void> {
+  try {
+    const res = await fetch(
+      `/api/portfolio/replies?postId=${encodeURIComponent(String(postId))}`,
+    );
+    if (!res.ok) return;
+    const body = (await res.json()) as { rows?: unknown; replies?: unknown };
+    mergeSharedReplies(body.rows || body.replies);
+  } catch {
+    /* this browser keeps the replies it already has */
+  }
+}
+
+/** Save a reply locally and on the yard file when this browser is signed in. */
+export async function shareWebReply(
+  postId: number,
+  content: string,
+): Promise<WebReply> {
+  const text = content.trim();
+  if (!text) throw new Error("Write a reply.");
+  const parent = load().find((post) => post.id === postId);
+  const reply: WebReply = {
+    id: Date.now() + Math.floor(Math.random() * 1000),
+    replyUid:
+      typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : `web-reply-${Date.now()}`,
+    postId,
+    authorHandle: getCurrentHandle(),
+    authorDisplayName: getCurrentDisplayName(),
+    authorAvatarUrl: "",
+    content: text,
+    createdAt: new Date().toISOString(),
+  };
+  try {
+    const res = await hostedPost("/api/portfolio/reply", {
+      postId,
+      postUid: parent?.postUid,
+      replyUid: reply.replyUid,
+      content: text,
+      authorHandle: reply.authorHandle,
+      authorDisplayName: reply.authorDisplayName,
+    });
+    const body = (await res.json().catch(() => null)) as {
+      ok?: boolean;
+      error?: string;
+      id?: number;
+      replyUid?: string;
+      postId?: number;
+    } | null;
+    if (!res.ok || body?.ok === false) {
+      if (res.status !== 401 && res.status !== 404 && res.status !== 503) {
+        throw new Error(body?.error || "Reply was not saved.");
+      }
+    } else {
+      if (typeof body?.id === "number") reply.id = body.id;
+      if (typeof body?.replyUid === "string") reply.replyUid = body.replyUid;
+      if (typeof body?.postId === "number") reply.postId = body.postId;
+    }
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "";
+    const localOnly =
+      message === "Sign in again to save posts or upload media." ||
+      message === "Failed to fetch" ||
+      message.includes("NetworkError") ||
+      message.includes("Load failed");
+    if (!localOnly) throw err;
+  }
+  saveReplies([...loadReplies(), reply]);
+  const posts = load();
+  const postIndex = posts.findIndex((post) => post.id === reply.postId);
+  if (postIndex >= 0) {
+    posts[postIndex] = {
+      ...posts[postIndex],
+      repliesCount: (posts[postIndex].repliesCount || 0) + 1,
+    };
+    save(posts);
+  }
+  return reply;
+}
+
 export function createWebReply(
   postId: number,
   content: string,
@@ -102,6 +222,8 @@ async function mirrorPost(
 ): Promise<{
   maliciousScore: number;
   riskLevel: "low" | "medium" | "high";
+  id?: number;
+  postUid?: string;
 } | null> {
   const res = await hostedPost(
     "/api/portfolio/post",
@@ -134,7 +256,11 @@ async function mirrorPost(
       body?.error || "Post was not saved to the cloud. Please retry.",
     );
   }
-  return abuseFromRow(body || {});
+  return {
+    ...abuseFromRow(body || {}),
+    id: typeof body?.id === "number" ? body.id : undefined,
+    postUid: typeof body?.postUid === "string" ? body.postUid : undefined,
+  };
 }
 
 type HostedPortfolioRow = {
@@ -162,6 +288,7 @@ type HostedPortfolioRow = {
   mediaBlobs?: unknown;
   created_at?: string;
   createdAt?: string;
+  authorDisplayName?: string;
   nostr_event_id?: string;
   nostrEventId?: string;
   relay_url?: string;
@@ -251,7 +378,11 @@ export async function refreshPortfolioFromTurso(): Promise<void> {
     }
     const res = await fetch("/api/portfolio/posts", { headers });
     if (!res.ok) return;
-    const body = (await res.json()) as { rows?: HostedPortfolioRow[] };
+    const body = (await res.json()) as {
+      rows?: HostedPortfolioRow[];
+      replies?: unknown;
+    };
+    mergeSharedReplies(body.replies);
     if (!body.rows?.length) return;
     const local = load();
     const merged = [...local];
@@ -266,20 +397,33 @@ export async function refreshPortfolioFromTurso(): Promise<void> {
       const channelId = String(row.channelId ?? row.channel_id ?? "")
         .replace(/^#/, "")
         .toLowerCase();
-      const repliesCount = row.repliesCount ?? row.replies_count ?? 0;
+      const sharedReplyCount = loadReplies().filter(
+        (reply) => reply.postId === id,
+      ).length;
+      const repliesCount = Math.max(
+        row.repliesCount ?? row.replies_count ?? 0,
+        sharedReplyCount,
+      );
       const repostsCount = row.repostsCount ?? row.reposts_count ?? 0;
       const likesCount = row.likesCount ?? row.likes_count ?? 0;
       const liked = row.liked ?? false;
       const reposted = row.reposted ?? false;
       const createdAt =
         row.createdAt ?? row.created_at ?? new Date().toISOString();
-      const existingIndex = merged.findIndex((post) => post.id === id);
+      const existingIndex = merged.findIndex(
+        (post) =>
+          post.id === id ||
+          (postUid && post.postUid && post.postUid === postUid),
+      );
       const hostedPost: WebUserPost = {
         id,
         postUid,
         authorHandle,
         authorPubkey,
-        authorDisplayName: authorHandle,
+        authorDisplayName:
+          (typeof row.authorDisplayName === "string" &&
+            row.authorDisplayName.trim()) ||
+          authorHandle,
         authorAvatarUrl: "",
         content: row.content,
         townTag,
@@ -300,10 +444,11 @@ export async function refreshPortfolioFromTurso(): Promise<void> {
         const existing = merged[existingIndex];
         merged[existingIndex] = {
           ...existing,
+          id,
           postUid: postUid ?? existing.postUid,
           authorHandle,
           authorPubkey: authorPubkey ?? existing.authorPubkey,
-          authorDisplayName: authorHandle,
+          authorDisplayName: hostedPost.authorDisplayName,
           content: row.content,
           townTag,
           channelId: channelId || existing.channelId,
@@ -398,6 +543,8 @@ export async function createWebUserPost(input: {
   if (abuse) {
     post.maliciousScore = abuse.maliciousScore;
     post.riskLevel = abuse.riskLevel;
+    if (abuse.id) post.id = abuse.id;
+    if (abuse.postUid) post.postUid = abuse.postUid;
   }
   const next = [post, ...load()];
   save(next);

@@ -174,14 +174,21 @@ export default function HubPage() {
           <p className="text-sm text-muted-foreground">
             One shelf. Topics follow your {discipline.label} track.
           </p>
-          <Button
-            size="sm"
-            className="gap-1"
-            onClick={() => setShowPublish(!showPublish)}
-          >
-            <Plus className="w-3.5 h-3.5" />
-            Publish to Hub
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              size="sm"
+              className="gap-1"
+              onClick={() => setShowPublish(!showPublish)}
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Publish to Hub
+            </Button>
+            <Link href="/hub/room">
+              <Button size="sm" variant="outline">
+                Yard room
+              </Button>
+            </Link>
+          </div>
         </div>
 
         {publicHubs.length > 0 && (

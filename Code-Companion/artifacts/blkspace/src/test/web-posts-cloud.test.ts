@@ -5,6 +5,7 @@ import {
   listWebReplies,
   listWebUserPosts,
   refreshPortfolioFromTurso,
+  shareWebReply,
 } from "@/lib/web-posts";
 import { createHttpAuthHeader, storeIdentity } from "@/lib/auth";
 import { verifyEvent } from "nostr-tools/pure";
@@ -110,6 +111,166 @@ describe("cloud post acknowledgement", () => {
     const reply = createWebReply(post.id, "A browser reply", "alice");
     expect(listWebReplies(post.id)).toEqual([reply]);
     expect(listWebUserPosts()[0].repliesCount).toBe(1);
+  });
+
+  it("folds a shared post onto the local copy when the postUid matches", async () => {
+    localStorage.setItem(
+      "blkspace_web_user_posts_v1",
+      JSON.stringify([
+        {
+          id: 11,
+          postUid: "same-note",
+          authorHandle: "bob",
+          authorDisplayName: "Bob",
+          authorAvatarUrl: "",
+          content: "local draft",
+          townTag: "tsu",
+          channelId: "general",
+          repliesCount: 0,
+          repostsCount: 0,
+          likesCount: 0,
+          liked: false,
+          mediaBlobs: [],
+          createdAt: "2026-10-01T00:00:00Z",
+          engagementQuality: 1,
+          maliciousScore: 0,
+          riskLevel: "low",
+        },
+      ]),
+    );
+    const fetchMock = vi.fn().mockResolvedValue(
+      Response.json({
+        rows: [
+          {
+            id: 88,
+            postUid: "same-note",
+            authorHandle: "bob",
+            authorDisplayName: "Bob Yard",
+            content: "local draft",
+            townTag: "tsu",
+            createdAt: "2026-10-01T00:00:00Z",
+          },
+        ],
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      await refreshPortfolioFromTurso();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    const posts = listWebUserPosts("tsu");
+    expect(posts).toHaveLength(1);
+    expect(posts[0].id).toBe(88);
+    expect(posts[0].authorDisplayName).toBe("Bob Yard");
+  });
+
+  it("shows another browser's like count and clears a heart the server removed", async () => {
+    localStorage.setItem(
+      "blkspace_web_user_posts_v1",
+      JSON.stringify([
+        {
+          id: 11,
+          postUid: "same-note",
+          authorHandle: "bob",
+          authorDisplayName: "Bob",
+          authorAvatarUrl: "",
+          content: "local draft",
+          townTag: "tsu",
+          channelId: "general",
+          repliesCount: 0,
+          repostsCount: 0,
+          likesCount: 1,
+          liked: true,
+          mediaBlobs: [],
+          createdAt: "2026-10-01T00:00:00Z",
+          engagementQuality: 1,
+        },
+      ]),
+    );
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        Response.json({
+          rows: [
+            {
+              id: 11,
+              postUid: "same-note",
+              authorHandle: "bob",
+              content: "local draft",
+              townTag: "tsu",
+              likesCount: 2,
+              liked: false,
+            },
+          ],
+        }),
+      ),
+    );
+    try {
+      await refreshPortfolioFromTurso();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    const posts = listWebUserPosts("tsu");
+    expect(posts[0].likesCount).toBe(2);
+    expect(posts[0].liked).toBe(false);
+  });
+
+  it("pulls another browser's reply onto the local post", async () => {
+    hostedPost.mockResolvedValue(
+      Response.json({ ok: true, storage: "yard", id: 55, replyUid: "reply-shared", postId: 77 }),
+    );
+    const reply = await shareWebReply(77, "from the other side");
+    expect(reply.id).toBe(55);
+    expect(listWebReplies(77).map((item) => item.content)).toEqual([
+      "from the other side",
+    ]);
+    const fetchMock = vi.fn().mockResolvedValue(
+      Response.json({
+        rows: [
+          {
+            id: 77,
+            postUid: "note-77",
+            authorHandle: "ada",
+            content: "original",
+            townTag: "tsu",
+            repliesCount: 1,
+            createdAt: "2026-11-01T00:00:00Z",
+          },
+        ],
+        replies: [
+          {
+            id: 55,
+            replyUid: "reply-shared",
+            postId: 77,
+            authorHandle: "alice",
+            authorDisplayName: "Alice",
+            content: "from the other side",
+            createdAt: "2026-11-01T00:01:00Z",
+          },
+          {
+            id: 90,
+            replyUid: "reply-beau",
+            postId: 77,
+            authorHandle: "beau",
+            authorDisplayName: "Beau",
+            content: "and from Beau",
+            createdAt: "2026-11-01T00:02:00Z",
+          },
+        ],
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      await refreshPortfolioFromTurso();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(listWebReplies(77).map((item) => item.authorHandle)).toEqual([
+      "alice",
+      "beau",
+    ]);
+    expect(listWebUserPosts("tsu")[0].repliesCount).toBe(2);
   });
 
   it("keeps hosted image arrays when refreshing the browser cache", async () => {

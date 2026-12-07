@@ -30,8 +30,9 @@ import { getSessionToken, getCurrentHandle } from "@/lib/auth";
 import { getSeedPosts } from "@/lib/seed-content";
 import { listWebNotifications } from "@/lib/project-connect";
 import {
-  createWebReply,
   listWebReplies,
+  refreshYardReplies,
+  shareWebReply,
   listWebUserPosts,
   refreshPortfolioFromTurso,
 } from "@/lib/web-posts";
@@ -375,10 +376,14 @@ export function useAppListReplies(postId: number) {
   });
   const webResult = useQuery({
     queryKey: ["web", "replies", postId],
-    queryFn: () => Promise.resolve(getMockReplies(postId)),
+    queryFn: async () => {
+      await refreshYardReplies(postId);
+      return getMockReplies(postId);
+    },
     enabled: !IS_TAURI && !!postId,
     staleTime: 0,
     refetchOnMount: true,
+    refetchInterval: 5_000,
   });
   return IS_TAURI ? tauriResult : webResult;
 }
@@ -680,7 +685,7 @@ export function useAppCreateReply() {
       postId: number;
       content: string;
     }) => {
-      const reply = createWebReply(postId, content);
+      const reply = await shareWebReply(postId, content);
       return { reply };
     },
     onSuccess: (_result, variables) => {

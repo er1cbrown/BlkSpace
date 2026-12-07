@@ -28,6 +28,7 @@ export function Navbar() {
     { href: "/eye-exam", label: "Eye exam" },
     { href: "/typeverse", label: "Typeverse" },
     { href: "/hub", label: "Hub" },
+    { href: "/hub/room", label: "Room" },
     { href: "/ide", label: "Homework" },
     { href: "/blkshi", label: "BLKSHI" },
     { href: "/focus", label: "Focus" },

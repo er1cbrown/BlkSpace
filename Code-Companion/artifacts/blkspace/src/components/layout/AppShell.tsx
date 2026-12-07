@@ -157,6 +157,7 @@ export function AppShell({
     { href: "/connect", label: "Connect", icon: Handshake, show: true },
     { href: "/weixsound", label: "WeixSound", icon: Disc3, show: true },
     { href: "/hub", label: "Hub", icon: Layers, show: true },
+    { href: "/hub/room", label: "Room", icon: Users, show: true },
     { href: "/blkshi", label: "BLKSHI", icon: Share2, show: true },
     { href: "/ide", label: "Homework", icon: TerminalSquare, show: true },
     { href: "/arcade", label: "Arcade", icon: Joystick, show: true },
