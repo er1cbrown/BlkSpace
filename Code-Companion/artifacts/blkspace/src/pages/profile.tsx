@@ -36,7 +36,6 @@ import { getWebProfilePatch } from "@/lib/web-userspace";
 import {
   useAppGetUser,
   useAppGetUserPosts,
-  useAppCreatePost,
   useTauriToggleFollow,
   useTauriGetFollowing,
   useTauriUpdateProfileCustomization,
@@ -67,6 +66,8 @@ import {
   useTauriCreateWallPost,
   useTauriApproveWallPost,
   useTauriUpdateProfileLayout,
+  useYardLook,
+  useYardWall,
 } from "@/hooks/use-app-data";
 import { showEarnFromResult } from "@/components/economy/EarnToast";
 import { Badge } from "@/components/ui/badge";
@@ -79,6 +80,9 @@ import {
   type MyYardLayout,
 } from "@/lib/myyard-layout";
 import { loadLocalMyYard, saveLocalMyYard } from "@/lib/myyard-storage";
+import { applySharedLook, saveSharedYardLook } from "@/lib/yard-look";
+import { saveYardWallNote } from "@/lib/yard-wall";
+import { useQueryClient } from "@tanstack/react-query";
 import { getYardTheme } from "@/lib/yard-themes";
 import { LogosDeckPlayer } from "@/components/profile/LogosDeckPlayer";
 import { ScriptureStudyCard } from "@/components/profile/ScriptureStudyCard";
@@ -116,7 +120,6 @@ export default function ProfilePage() {
     handle || currentUser,
     currentUser,
   );
-  const createPost = useAppCreatePost();
   const toggleFollowMut = useTauriToggleFollow();
   const updateCustomization = useTauriUpdateProfileCustomization();
   const updateProProfile = useTauriUpdateProProfile();
@@ -128,6 +131,9 @@ export default function ProfilePage() {
   const approveWallPost = useTauriApproveWallPost();
   const updateProfileLayout = useTauriUpdateProfileLayout();
   const { data: remoteFollowing = [] } = useTauriGetFollowing(!isOwnProfile);
+  const queryClient = useQueryClient();
+  const { data: sharedLook = null } = useYardLook(handle || currentUser);
+  const { data: sharedWall = [] } = useYardWall(handle || currentUser);
 
   const [profileTheme, setProfileTheme] = useState<ThemeKey>("classic");
   const [profileSong, setProfileSong] = useState<string | null>(null);
@@ -140,9 +146,9 @@ export default function ProfilePage() {
   const [srcById, setSrcById] = useState<Record<string, string>>({});
   const srcByIdRef = useRef<Record<string, string>>({});
   const inflightTracks = useRef<Set<string>>(new Set());
-  const [wallText, setWallText] = useState(""); // for visitor wall posts
+  const [wallText, setWallText] = useState("");
+  const [wallSending, setWallSending] = useState(false);
   const [isFollowing, setIsFollowing] = useState<boolean>(false);
-  const [selectedTown, setSelectedTown] = useState<string>("tsu"); // fallback for wall posts etc.
 
   const themeClasses = {
     classic: "border-primary/30 bg-card",
@@ -185,7 +191,16 @@ export default function ProfilePage() {
     return local || fromDb;
   }, [user, localLayoutOverride, profileHandle]);
 
-  const aesthetic = myyardLayout.aesthetic || DEFAULT_AESTHETIC;
+  const shownLayout = useMemo(() => {
+    if (isTauri() || localLayoutOverride) return myyardLayout;
+    return applySharedLook(myyardLayout, sharedLook);
+  }, [myyardLayout, sharedLook, localLayoutOverride]);
+
+  const aesthetic = shownLayout.aesthetic || DEFAULT_AESTHETIC;
+
+  useEffect(() => {
+    setLocalLayoutOverride(null);
+  }, [profileHandle]);
 
   const yardPack = myyardLayout.yardPackId
     ? getYardTheme(myyardLayout.yardPackId)
@@ -311,7 +326,21 @@ export default function ProfilePage() {
     setLocalLayoutOverride(next);
     saveLocalMyYard(profileHandle, next);
     if (!isTauri()) {
-      toast.success("MyYard look saved in this browser");
+      void saveSharedYardLook(profileHandle, next)
+        .then(() => {
+          toast.success("The page look stays on the yard.");
+          void queryClient.invalidateQueries({
+            queryKey: ["yard", "look", profileHandle],
+          });
+        })
+        .catch((err) => {
+          const message = err instanceof Error ? err.message : "";
+          if (message.includes("Sign in again")) {
+            toast.success("MyYard look saved in this browser");
+            return;
+          }
+          toast.error(message || "Could not save that to the yard.");
+        });
       return;
     }
     updateProfileLayout.mutate(serializeMyYardLayout(next), {
@@ -403,9 +432,7 @@ export default function ProfilePage() {
     : [];
   const approvedWallPosts = isTauri()
     ? wallPostsApi.filter((p) => p.approved)
-    : wallPostsApi.length > 0
-      ? wallPostsApi
-      : (posts || []).slice(0, 3);
+    : sharedWall;
 
   return (
     <AppShell wide>
@@ -519,6 +546,11 @@ export default function ProfilePage() {
                 <p className="text-xl text-muted-foreground">
                   @{user.handle ?? "unknown"}
                 </p>
+                {!isTauri() && (
+                  <p className="text-[10px] text-muted-foreground mt-1">
+                    The page look stays on the yard.
+                  </p>
+                )}
                 {aesthetic.mood ? (
                   <p className="myyard-mood text-sm mt-1 myyard-accent-text font-medium">
                     <span>{aesthetic.mood}</span>
@@ -777,9 +809,16 @@ export default function ProfilePage() {
                 </TabsContent>
 
                 <TabsContent value="wall" className="space-y-4">
-                  <div className="text-sm text-muted-foreground mb-3 flex items-center gap-2">
-                    <Users className="w-4 h-4" /> Write on {user.displayName}'s
-                    wall (Facebook style)
+                  <div className="mb-3">
+                    <div className="text-sm text-muted-foreground flex items-center gap-2">
+                      <Users className="w-4 h-4" /> Write on {user.displayName}'s
+                      wall
+                    </div>
+                    {!isTauri() && (
+                      <p className="text-[10px] text-muted-foreground mt-1">
+                        Notes on this page stay on the yard.
+                      </p>
+                    )}
                   </div>
 
                   {isOwnProfile && isTauri() && pendingWallPosts.length > 0 && (
@@ -854,8 +893,9 @@ export default function ProfilePage() {
                   {!isOwnProfile && !isGuest && (
                     <div className="mt-4 border-t pt-4">
                       <div className="text-xs text-muted-foreground mb-2">
-                        Write on {user.displayName}'s wall — posts await owner
-                        approval before appearing publicly.
+                        {isTauri()
+                          ? `Write on ${user.displayName}'s wall — posts await owner approval before appearing publicly.`
+                          : `Write on ${user.displayName}'s wall. The note stays on the yard.`}
                       </div>
                       <Textarea
                         placeholder="Say something nice..."
@@ -891,16 +931,27 @@ export default function ProfilePage() {
                             );
                             return;
                           }
-                          createPost.mutate({
-                            content: `On @${user.handle}'s wall: ${wallText}`,
-                            town_tag: user.town || selectedTown || "tsu",
-                          });
-                          setWallText("");
-                          toast.success(
-                            "Posted to wall! (will appear in their posts for now)",
-                          );
+                          const page = user.handle;
+                          const text = wallText.trim();
+                          setWallSending(true);
+                          void saveYardWallNote(page, text)
+                            .then(() => {
+                              setWallText("");
+                              toast.success("The note stays on the yard.");
+                              void queryClient.invalidateQueries({
+                                queryKey: ["yard", "wall", page],
+                              });
+                            })
+                            .catch((err) => {
+                              toast.error(
+                                err instanceof Error
+                                  ? err.message
+                                  : "Could not save that to the yard.",
+                              );
+                            })
+                            .finally(() => setWallSending(false));
                         }}
-                        disabled={createPost.isPending}
+                        disabled={wallSending || createWallPost.isPending}
                       >
                         Post to Wall
                       </Button>
@@ -909,8 +960,9 @@ export default function ProfilePage() {
 
                   {isOwnProfile && pendingWallPosts.length === 0 && (
                     <div className="text-xs text-center text-muted-foreground mt-4">
-                      Visitors can write on your wall — you approve before they
-                      go live.
+                      {isTauri()
+                        ? "Visitors can write on your wall — you approve before they go live."
+                        : "Notes on this page stay on the yard."}
                     </div>
                   )}
                 </TabsContent>

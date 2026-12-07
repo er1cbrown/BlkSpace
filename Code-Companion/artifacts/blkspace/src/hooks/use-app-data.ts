@@ -1792,6 +1792,30 @@ export function useYardChannelLines(
   });
 }
 
+export function useYardWall(handle: string) {
+  return useQuery({
+    queryKey: ["yard", "wall", handle],
+    queryFn: async () => {
+      const { loadYardWall } = await import("@/lib/yard-wall");
+      return loadYardWall(handle);
+    },
+    enabled: !IS_TAURI && !!handle,
+    refetchInterval: 5_000,
+  });
+}
+
+export function useYardLook(handle: string) {
+  return useQuery({
+    queryKey: ["yard", "look", handle],
+    queryFn: async () => {
+      const { loadYardLook } = await import("@/lib/yard-look");
+      return loadYardLook(handle);
+    },
+    enabled: !IS_TAURI && !!handle,
+    refetchInterval: 5_000,
+  });
+}
+
 export function useSharedYardCounts() {
   return useQuery({
     queryKey: ["yards", "counts"],

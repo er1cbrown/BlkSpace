@@ -18,6 +18,8 @@ import { createYardMail, defaultYardMailFile } from "./yard-mail.mjs";
 import { createYardChannel, defaultYardChannelFile } from "./yard-channel.mjs";
 import { createYardNight, defaultYardNightFile } from "./yard-night.mjs";
 import { createYardRoster, defaultYardRosterFile } from "./yard-roster.mjs";
+import { createYardLook, defaultYardLookFile } from "./yard-look.mjs";
+import { createYardWall, defaultYardWallFile } from "./yard-wall.mjs";
 import { createRtmpIngest } from "./rtmp-ingest.mjs";
 import { createConsoleLobby } from "./console-lobby.mjs";
 import { createTravelReports } from "./travel-reports.mjs";
@@ -242,6 +244,12 @@ export function createApiHandler(env, { origins, development = false } = {}) {
   });
   const yardRoster = createYardRoster({
     file: env.YARD_ROSTER_FILE || defaultYardRosterFile(),
+  });
+  const yardLook = createYardLook({
+    file: env.YARD_LOOK_FILE || defaultYardLookFile(),
+  });
+  const yardWall = createYardWall({
+    file: env.YARD_WALL_FILE || defaultYardWallFile(),
   });
   async function connectOrYard(read, yard) {
     try {
@@ -799,6 +807,12 @@ export function createApiHandler(env, { origins, development = false } = {}) {
           ),
         );
       }
+      if (req.method === "GET" && path === "/api/yards/look") {
+        return json(res, 200, yardLook.get(url.searchParams.get("handle") || ""));
+      }
+      if (req.method === "GET" && path === "/api/yards/wall") {
+        return json(res, 200, yardWall.list(url.searchParams.get("handle") || ""));
+      }
       if (req.method === "GET" && path === "/api/yards/events") {
         let viewer = "";
         if (req.headers.authorization) viewer = authenticate(req, "", allowed);
@@ -1136,6 +1150,8 @@ export function createApiHandler(env, { origins, development = false } = {}) {
             "/api/yards/events",
             "/api/yards/rsvp",
             "/api/yards/rsvp/cancel",
+            "/api/yards/look",
+            "/api/yards/wall",
             "/api/portfolio/hub",
             "/api/portfolio/hub/page",
             "/api/portfolio/hub/page/delete",
@@ -1220,6 +1236,12 @@ export function createApiHandler(env, { origins, development = false } = {}) {
       }
       if (path === "/api/yards/channels/lines") {
         return json(res, 200, yardChannel.post(body, pubkey));
+      }
+      if (path === "/api/yards/look") {
+        return json(res, 200, yardLook.save(body, pubkey));
+      }
+      if (path === "/api/yards/wall") {
+        return json(res, 200, yardWall.write(body, pubkey));
       }
       if (path === "/api/yards/join") {
         return json(
