@@ -294,9 +294,16 @@ export function YardMembersPanel({
       )}
 
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-sm font-medium">
-          <Users className="w-4 h-4" />
-          {members.length} yard member{members.length === 1 ? "" : "s"}
+        <div>
+          <div className="flex items-center gap-2 text-sm font-medium">
+            <Users className="w-4 h-4" />
+            {members.length} yard member{members.length === 1 ? "" : "s"}
+          </div>
+          {!isTauri() && (
+            <p className="text-[10px] text-muted-foreground">
+              Names on this yard stay on the yard.
+            </p>
+          )}
         </div>
       </div>
 

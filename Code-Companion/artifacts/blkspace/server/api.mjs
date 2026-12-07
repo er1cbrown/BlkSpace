@@ -17,6 +17,7 @@ import { createYardSale, defaultYardSaleFile } from "./yard-sale.mjs";
 import { createYardMail, defaultYardMailFile } from "./yard-mail.mjs";
 import { createYardChannel, defaultYardChannelFile } from "./yard-channel.mjs";
 import { createYardNight, defaultYardNightFile } from "./yard-night.mjs";
+import { createYardRoster, defaultYardRosterFile } from "./yard-roster.mjs";
 import { createRtmpIngest } from "./rtmp-ingest.mjs";
 import { createConsoleLobby } from "./console-lobby.mjs";
 import { createTravelReports } from "./travel-reports.mjs";
@@ -238,6 +239,9 @@ export function createApiHandler(env, { origins, development = false } = {}) {
   });
   const yardNight = createYardNight({
     file: env.YARD_NIGHT_FILE || defaultYardNightFile(),
+  });
+  const yardRoster = createYardRoster({
+    file: env.YARD_ROSTER_FILE || defaultYardRosterFile(),
   });
   async function connectOrYard(read, yard) {
     try {
@@ -765,18 +769,35 @@ export function createApiHandler(env, { origins, development = false } = {}) {
         );
       }
       if (req.method === "GET" && path === "/api/yards/counts") {
-        return json(res, 200, await yards.counts());
+        return json(
+          res,
+          200,
+          await connectOrYard(
+            () => yards.counts(),
+            () => yardRoster.counts(),
+          ),
+        );
       }
       if (req.method === "GET" && path === "/api/yards/members") {
         return json(
           res,
           200,
-          await yards.members(url.searchParams.get("yard") || ""),
+          await connectOrYard(
+            () => yards.members(url.searchParams.get("yard") || ""),
+            () => yardRoster.members(url.searchParams.get("yard") || ""),
+          ),
         );
       }
       if (req.method === "GET" && path === "/api/yards/mine") {
         const pubkey = authenticate(req, "", allowed);
-        return json(res, 200, await yards.mine(pubkey));
+        return json(
+          res,
+          200,
+          await connectOrYard(
+            () => yards.mine(pubkey),
+            () => yardRoster.mine(pubkey),
+          ),
+        );
       }
       if (req.method === "GET" && path === "/api/yards/events") {
         let viewer = "";
@@ -1201,9 +1222,18 @@ export function createApiHandler(env, { origins, development = false } = {}) {
         return json(res, 200, yardChannel.post(body, pubkey));
       }
       if (path === "/api/yards/join") {
-        const joined = await yards.join(body, pubkey);
-        const wallet = await desk.grantJoin(joined.yardId, joined.handle);
-        return json(res, 200, { ...joined, balance: wallet.balance });
+        return json(
+          res,
+          200,
+          await connectOrYard(
+            async () => {
+              const joined = await yards.join(body, pubkey);
+              const wallet = await desk.grantJoin(joined.yardId, joined.handle);
+              return { ...joined, balance: wallet.balance };
+            },
+            () => yardRoster.join(body, pubkey),
+          ),
+        );
       }
       if (path === "/api/yards/rooms") {
         return json(res, 200, await desk.createRoom(body, pubkey));

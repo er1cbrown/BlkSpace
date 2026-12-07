@@ -1760,6 +1760,7 @@ export function useTauriIsYardMember(communityId: string) {
     },
     enabled: !!communityId,
     staleTime: 0,
+    refetchInterval: 5_000,
   });
 }
 
@@ -1797,6 +1798,7 @@ export function useSharedYardCounts() {
     queryFn: () => sharedYardCounts(),
     enabled: !IS_TAURI,
     staleTime: 15_000,
+    refetchInterval: 5_000,
   });
 }
 
@@ -1809,6 +1811,7 @@ export function useTauriListYardMembers(communityId: string) {
       return (rows || []).map((row) => row.handle);
     },
     enabled: !!communityId,
+    refetchInterval: 5_000,
   });
 }
 

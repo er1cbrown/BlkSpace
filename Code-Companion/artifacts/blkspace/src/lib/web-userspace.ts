@@ -109,7 +109,10 @@ export async function joinWebYard(communityId: string): Promise<{
     grantWebWb(5, `Joined ${id} yard`);
   }
   try {
-    const res = await hostedPost("/api/yards/join", { yardId: id });
+    const res = await hostedPost("/api/yards/join", {
+      yardId: id,
+      handle: getCurrentHandle(),
+    });
     const body = await res.json().catch(() => null);
     if (!res.ok || body?.ok === false) {
       throw new Error(body?.error || "Could not join that yard.");
