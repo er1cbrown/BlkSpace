@@ -65,16 +65,16 @@ mod nostr_relay_smoke {
     assert!(events.len() < 10_000, "sanity bound on event count");
   }
 
-  /// Publish kind 1 to relay.damus.io and read it back — proxy for Damus / cross-client visibility.
+  /// Publish kind 1 to the first default relay and read it back.
   #[tokio::test]
   async fn test_nostr_publish_roundtrip_damus_relay() {
     let mut manager = RelayManager::new();
-    let damus = "wss://relay.damus.io";
-    manager.add_relay(damus).await.expect("add damus");
-    manager.connect_relay(damus).await.expect("connect damus");
-    manager.register_connection(damus.to_string(), None);
+    let relay_url = DEFAULT_RELAYS[0];
+    manager.add_relay(relay_url).await.expect("add relay");
+    manager.connect_relay(relay_url).await.expect("connect relay");
+    manager.register_connection(relay_url.to_string(), None);
 
-    let marker = format!("BlkSpace damus visibility smoke {}", uuid::Uuid::new_v4());
+    let marker = format!("BlkSpace relay visibility smoke {}", uuid::Uuid::new_v4());
     let tags = vec![
       vec!["t".to_string(), "hbcu-town:tsu".to_string()],
       vec!["t".to_string(), "blkspace".to_string()],
@@ -82,7 +82,7 @@ mod nostr_relay_smoke {
     let event_id = manager
       .publish_text_note(&marker, tags)
       .await
-      .expect("publish to damus");
+      .expect("publish to relay");
 
     tokio::time::sleep(std::time::Duration::from_secs(2)).await;
 
@@ -94,7 +94,7 @@ mod nostr_relay_smoke {
       }
       tokio::time::sleep(std::time::Duration::from_secs(2)).await;
     }
-    let event = fetched.expect("event should appear on relay.damus.io");
+    let event = fetched.expect("event should appear on default relay");
     assert_eq!(event.id, event_id);
     assert_eq!(event.content, marker);
   }
@@ -133,8 +133,8 @@ mod nostr_relay_smoke {
     .expect("kind 10002 on relay");
     let urls = RelayManager::relay_urls_from_tags(&fetched.tags);
     assert!(
-      urls.iter().any(|u| u.contains("relay.damus.io") || u == relay_url),
-      "expected relay list to include damus, got {:?}",
+      urls.iter().any(|u| u == relay_url),
+      "expected relay list to include default relay, got {:?}",
       urls
     );
   }

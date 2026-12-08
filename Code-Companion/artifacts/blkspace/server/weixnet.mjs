@@ -21,6 +21,11 @@ function readConfig() {
     bkspcRpcUrl: process.env.BKSPC_RPC_URL || process.env.VITE_BKSPC_RPC_URL || "https://api.devnet.solana.com",
     bkspcMint: (process.env.BKSPC_MINT || process.env.VITE_BKSPC_MINT || "").trim(),
     bkspcCluster: (process.env.SOLANA_CLUSTER || process.env.VITE_SOLANA_CLUSTER || "devnet").trim(),
+    // Real-money actions require explicit operator gates + configured assets.
+    bi9Trades: process.env.BI9_TRADES_ENABLED === "true",
+    bi9CashOut: process.env.BI9_CASHOUT_ENABLED === "true",
+    bkspcTrades: process.env.BKSPC_TRADES_ENABLED === "true",
+    bkspcCashOut: process.env.BKSPC_CASHOUT_ENABLED === "true",
   };
 }
 
@@ -214,8 +219,8 @@ export async function weixnetStatus(deps = {}) {
       rpcUrl: cfg.bi9RpcUrl,
       contract: cfg.bi9Contract,
       deployed: Boolean(cfg.bi9Contract),
-      trades: false,
-      cashOut: false,
+      trades: cfg.bi9Trades && Boolean(cfg.bi9Contract),
+      cashOut: cfg.bi9CashOut && Boolean(cfg.bi9Contract),
       detail: bi9rpc.ok
         ? (cfg.bi9Contract ? "" : "RPC reachable; BI9 contract not configured.")
         : bi9rpc.error || "Ethereum did not answer",
@@ -227,8 +232,8 @@ export async function weixnetStatus(deps = {}) {
       rpcUrl: cfg.bkspcRpcUrl,
       mint: cfg.bkspcMint,
       configured: Boolean(cfg.bkspcMint),
-      trades: false,
-      cashOut: false,
+      trades: cfg.bkspcTrades && Boolean(cfg.bkspcMint),
+      cashOut: cfg.bkspcCashOut && Boolean(cfg.bkspcMint),
       detail: bkspcRpc.ok ? (cfg.bkspcMint ? "" : "RPC reachable; BKSPC mint not configured.") : bkspcRpc.error || "Solana RPC did not answer",
     },
     iroh: {
