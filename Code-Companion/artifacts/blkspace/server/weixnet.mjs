@@ -1,6 +1,7 @@
 /**
  * Live reachability for the lanes the web app can actually open.
- * Cash-out and trades stay closed. A reachable RPC is not a mint.
+ * Real-money actions are gated (env + configured asset) and execution is not wired.
+ * A reachable RPC is not a mint.
  */
 import { spawn } from "node:child_process";
 import { access, mkdir, readdir, stat, writeFile } from "node:fs/promises";
@@ -219,10 +220,14 @@ export async function weixnetStatus(deps = {}) {
       rpcUrl: cfg.bi9RpcUrl,
       contract: cfg.bi9Contract,
       deployed: Boolean(cfg.bi9Contract),
+      // Status gates only; no real-money execution endpoints are wired.
       trades: cfg.bi9Trades && Boolean(cfg.bi9Contract),
       cashOut: cfg.bi9CashOut && Boolean(cfg.bi9Contract),
+      executionLive: false,
       detail: bi9rpc.ok
-        ? (cfg.bi9Contract ? "" : "RPC reachable; BI9 contract not configured.")
+        ? (cfg.bi9Contract
+            ? (cfg.bi9Trades || cfg.bi9CashOut ? "Asset configured; gate enabled but execution is not wired." : "Asset configured; real-money actions remain gated.")
+            : "RPC reachable; BI9 contract not configured.")
         : bi9rpc.error || "Ethereum did not answer",
     },
     bkspc: {
@@ -232,9 +237,15 @@ export async function weixnetStatus(deps = {}) {
       rpcUrl: cfg.bkspcRpcUrl,
       mint: cfg.bkspcMint,
       configured: Boolean(cfg.bkspcMint),
+      // Status gates only; no real-money execution endpoints are wired.
       trades: cfg.bkspcTrades && Boolean(cfg.bkspcMint),
       cashOut: cfg.bkspcCashOut && Boolean(cfg.bkspcMint),
-      detail: bkspcRpc.ok ? (cfg.bkspcMint ? "" : "RPC reachable; BKSPC mint not configured.") : bkspcRpc.error || "Solana RPC did not answer",
+      executionLive: false,
+      detail: bkspcRpc.ok
+        ? (cfg.bkspcMint
+            ? (cfg.bkspcTrades || cfg.bkspcCashOut ? "Mint configured; gate enabled but execution is not wired." : "Mint configured; real-money actions remain gated.")
+            : "RPC reachable; BKSPC mint not configured.")
+        : bkspcRpc.error || "Solana RPC did not answer",
     },
     iroh: {
       relayHttp: irohHttp.ok === true,

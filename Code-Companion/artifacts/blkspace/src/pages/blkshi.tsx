@@ -13,12 +13,17 @@ import { PaperTradePanel } from "@/components/economy/PaperTradePanel";
 type LaneStatus = {
   chainSocket: string;
   nostr?: { reachable?: boolean; relays?: { url: string; ok: boolean }[] };
-  bi9?: { reachable?: boolean; chainId?: number | null; contract?: string };
+  bi9?: { reachable?: boolean; chainId?: number | null; contract?: string; deployed?: boolean; trades?: boolean; cashOut?: boolean; executionLive?: boolean; detail?: string };
   bkspc?: {
     reachable?: boolean;
     health?: string;
     cluster?: string;
     mint?: string;
+    configured?: boolean;
+    trades?: boolean;
+    cashOut?: boolean;
+    executionLive?: boolean;
+    detail?: string;
   };
   iroh?: { relayHttp?: boolean; localNode?: boolean; detail?: string };
   sendme?: { installed?: boolean; detail?: string };
@@ -210,8 +215,8 @@ export default function BlkshiPage() {
           </CardHeader>
           <CardContent className="text-sm text-muted-foreground space-y-3">
             <p>
-              Orders, leverage, and cash-out stay closed. A reachable read
-              socket is not a funded mint.
+              Real-money trading/cash-out remain gated. A reachable read socket
+              is not a funded mint and does not enable execution.
             </p>
             {statusError ? <p>{statusError}</p> : null}
             {status ? (
@@ -226,14 +231,16 @@ export default function BlkshiPage() {
                   {status.bi9?.reachable
                     ? `chain ${status.bi9.chainId} answered`
                     : "did not answer"}
-                  . Contract address is empty on this build.
+                  . {status.bi9?.deployed ? "Contract configured." : "Contract not configured."}{" "}
+                  Trades {status.bi9?.trades ? "gate on" : "closed"} / cash-out {status.bi9?.cashOut ? "gate on" : "closed"} / execution {status.bi9?.executionLive ? "live" : "not wired"}.
                 </li>
                 <li>
                   BKSPC coin: Solana {status.bkspc?.cluster} health{" "}
                   {status.bkspc?.reachable
                     ? status.bkspc.health || "ok"
                     : "down"}
-                  . Mint address is empty, so cash-out stays closed.
+                  . {status.bkspc?.configured ? "Mint configured." : "Mint not configured."}{" "}
+                  Trades {status.bkspc?.trades ? "gate on" : "closed"} / cash-out {status.bkspc?.cashOut ? "gate on" : "closed"} / execution {status.bkspc?.executionLive ? "live" : "not wired"}.
                 </li>
                 <li>
                   Iroh: relay HTTPS{" "}
