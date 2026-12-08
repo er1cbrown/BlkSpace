@@ -54,11 +54,18 @@ import { readYardFile, readYardManifest } from "./yard-photos.mjs";
 import {
   listOutboxFiles,
   receiveTicket,
+  shareLessonCss,
   shareOutboxFile,
   weixnetStatus,
 } from "./weixnet.mjs";
 import { readSwordVerses } from "./logos-sword.mjs";
 import { runHomeworkCell } from "./homework.mjs";
+import {
+  closeNvimSession,
+  inputNvimSession,
+  openNvimSession,
+  readNvimSession,
+} from "./nvim-embed.mjs";
 import {
   readLimited,
   saveYardAudio,
@@ -721,6 +728,29 @@ export function createApiHandler(env, { origins, development = false } = {}) {
           await desk.battles(url.searchParams.get("yard") || ""),
         );
       }
+      if (req.method === "POST" && path === "/api/nvim/session") {
+        const { raw, body } = await readJson(req);
+        const pubkey = authenticate(req, raw, allowed);
+        limit(`nvim:${pubkey}`);
+        return json(res, 200, await openNvimSession(body));
+      }
+      if (req.method === "GET" && path === "/api/nvim/session") {
+        const pubkey = authenticate(req, "", allowed);
+        limit(`nvim:${pubkey}`);
+        return json(res, 200, await readNvimSession());
+      }
+      if (req.method === "POST" && path === "/api/nvim/input") {
+        const { raw, body } = await readJson(req);
+        const pubkey = authenticate(req, raw, allowed);
+        limit(`nvim:${pubkey}`);
+        return json(res, 200, await inputNvimSession(body));
+      }
+      if (req.method === "POST" && path === "/api/nvim/close") {
+        const { raw } = await readJson(req);
+        const pubkey = authenticate(req, raw, allowed);
+        limit(`nvim:${pubkey}`);
+        return json(res, 200, await closeNvimSession());
+      }
       if (req.method === "POST" && path === "/api/homework/run") {
         if (env.BLKSPACE_HOMEWORK !== "1") {
           throw new HttpError(
@@ -1026,6 +1056,12 @@ export function createApiHandler(env, { origins, development = false } = {}) {
         const pubkey = authenticate(req, raw, allowed);
         limit(`weixnet:${pubkey}`);
         return json(res, 200, await shareOutboxFile(body));
+      }
+      if (req.method === "POST" && path === "/api/weixnet/lesson") {
+        const { raw, body } = await readJson(req);
+        const pubkey = authenticate(req, raw, allowed);
+        limit(`weixnet:${pubkey}`);
+        return json(res, 200, await shareLessonCss(body));
       }
       if (req.method === "POST" && path === "/api/weixnet/receive") {
         const { raw, body } = await readJson(req);

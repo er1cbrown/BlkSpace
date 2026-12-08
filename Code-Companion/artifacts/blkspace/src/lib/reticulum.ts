@@ -16,6 +16,28 @@ export interface ReticulumStatus {
   spoolDir?: string;
   keysDir?: string;
   install?: string | null;
+  /** Queued lines still on this laptop. */
+  spoolRecords?: number;
+  /** Lines removed from the spool. Stays 0 until a receipt takes one off. */
+  spoolDrained?: number;
+  spoolBytes?: number;
+  spoolMaxBytes?: number;
+}
+
+export const SPOOL_MAX_BYTES = 256 * 1024;
+
+/** One line for the panel. Counts come from the desktop status probe. */
+export function spoolQueueLine(status: {
+  spoolRecords?: number;
+  spoolDrained?: number;
+  spoolBytes?: number;
+  spoolMaxBytes?: number;
+}): string {
+  const records = status.spoolRecords ?? 0;
+  const drained = status.spoolDrained ?? 0;
+  const bytes = status.spoolBytes ?? 0;
+  const maxBytes = status.spoolMaxBytes ?? SPOOL_MAX_BYTES;
+  return `${records} spooled · ${drained} drained · ${bytes} / ${maxBytes} bytes`;
 }
 
 export const RNS_INSTALL_HINT =
@@ -41,6 +63,10 @@ export async function getReticulumStatus(): Promise<ReticulumStatus> {
       rnode: false,
       pythonSidecar: false,
       install: RNS_INSTALL_HINT,
+      spoolRecords: 0,
+      spoolDrained: 0,
+      spoolBytes: 0,
+      spoolMaxBytes: SPOOL_MAX_BYTES,
     };
   }
   return invoke<ReticulumStatus>("reticulum_status");

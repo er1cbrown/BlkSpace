@@ -1,4 +1,6 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { describe, expect, test } from "bun:test";
 import { solanaRpcUrl } from "../../src/lib/bkspc-config.ts";
 import {
@@ -12,12 +14,16 @@ import {
   BKSPC_RPC_URL,
   resetWeixnetStatusCache,
   parseRnsStatus,
+  LESSON_FILE_NAME,
+  lessonFileBody,
   listOutboxFiles,
   receiveTicket,
+  shareLessonCss,
   shareOutboxFile,
   ticketFromSendmeOutput,
   weixnetStatus,
 } from "../weixnet.mjs";
+import { MYYARD_LAZYVIM_STARTER_CSS } from "../../src/lib/myyard-lazyvim-lesson.ts";
 
 function socketFactory(modes) {
   return (url) => {
@@ -219,5 +225,76 @@ describe("weixnet lanes", () => {
       ticket: "blobticketvalueok",
       pid: 42,
     });
+  });
+
+  test("a missing sendme binary tells the user the file cannot leave", async () => {
+    const outbox = await mkdtemp(path.join(tmpdir(), "weixnet-missing-"));
+    await writeFile(path.join(outbox, "note.txt"), "yard\n");
+    await expect(
+      shareOutboxFile(
+        { file: "note.txt" },
+        { outbox, sendmeBin: "sendme-not-on-this-machine", timeoutMs: 1000 },
+      ),
+    ).rejects.toThrow(/cannot leave/);
+  });
+
+  test("the lazyvim lesson leaves as look css and a sendme ticket", async () => {
+    const outbox = await mkdtemp(path.join(tmpdir(), "weixnet-lesson-"));
+    const shared = await shareLessonCss(
+      { css: "" },
+      {
+        outbox,
+        timeoutMs: 1000,
+        async run(args) {
+          expect(args).toContain(LESSON_FILE_NAME);
+          return { pid: 7, output: "sendme receive lesson-ticket-value" };
+        },
+      },
+    );
+    const written = await readFile(path.join(outbox, LESSON_FILE_NAME), "utf8");
+    expect(written).toBe(MYYARD_LAZYVIM_STARTER_CSS);
+    expect(written).not.toMatch(/\.mp3|data:\s*audio|@import|url\s*\(\s*['"]?https?:/i);
+    expect(shared).toEqual({
+      ok: true,
+      lane: "sendme",
+      file: "myyard-look.css",
+      ticket: "lesson-ticket-value",
+      pid: 7,
+      lookOnly: true,
+      stripped: false,
+    });
+  });
+
+  test("a remote import stays off the lesson ticket", async () => {
+    const outbox = await mkdtemp(path.join(tmpdir(), "weixnet-lesson-strip-"));
+    const shared = await shareLessonCss(
+      { css: "@import url(https://evil.example/x.css); .myyard-name { color: red; }" },
+      {
+        outbox,
+        timeoutMs: 1000,
+        async run() {
+          return { pid: 8, output: "sendme receive lesson-ticket-stripped" };
+        },
+      },
+    );
+    const written = await readFile(path.join(outbox, LESSON_FILE_NAME), "utf8");
+    expect(written).not.toMatch(/https:\/\/evil|@import/i);
+    expect(written).toMatch(/color:\s*red/);
+    expect(shared.stripped).toBe(true);
+    expect(shared.ticket).toBe("lesson-ticket-stripped");
+  });
+
+  test("clinical text and a song file do not become the lesson", async () => {
+    const outbox = await mkdtemp(path.join(tmpdir(), "weixnet-lesson-refuse-"));
+    await expect(
+      shareLessonCss({ css: ".myyard-name { content: 'patient name Jane'; }" }, { outbox }),
+    ).rejects.toThrow(/clinical/);
+    await expect(
+      shareLessonCss({ css: ".myyard-player { content: 'track.mp3'; }" }, { outbox }),
+    ).rejects.toThrow(/Music stays on the Music tab/);
+    expect(() => lessonFileBody("@import url(https://evil.example/a.css);")).toThrow(
+      /cannot leave/,
+    );
+    await expect(readFile(path.join(outbox, LESSON_FILE_NAME), "utf8")).rejects.toThrow();
   });
 });

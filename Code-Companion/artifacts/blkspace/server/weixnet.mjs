@@ -3,9 +3,11 @@
  * Cash-out and trades stay closed. A reachable RPC is not a mint.
  */
 import { spawn } from "node:child_process";
-import { access, readdir, stat } from "node:fs/promises";
+import { access, mkdir, readdir, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { cssForLazyVimOpen } from "../src/lib/myyard-lazyvim-lesson.ts";
+import { MAX_CSS_LEN, sanitizeCustomCss } from "../src/lib/myyard-layout.ts";
 import { probeWeixnetRelays } from "../src/lib/weixnet-relays.ts";
 import { HttpError } from "./http.mjs";
 
@@ -17,6 +19,22 @@ export const IROH_RELAY_HTTP = "https://use1-1.relay.n0.iroh.link/";
 const CACHE_MS = 20_000;
 const FILE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/;
 const TICKET = /^[A-Za-z0-9._:-]{16,8000}$/;
+const LESSON_PHI = [
+  "mrn",
+  "patient name",
+  "date of birth",
+  "dob:",
+  "ssn",
+  "social security",
+  "diagnosed with",
+  "prescription",
+  "hipaa",
+  "medical record",
+  "room number",
+];
+export const LESSON_FILE_NAME = "myyard-look.css";
+const SENDME_MISSING =
+  "Sendme is not available on this machine, so a file cannot leave from here.";
 let cache = null;
 
 function homePath(...parts) {
@@ -206,7 +224,7 @@ export async function weixnetStatus(deps = {}) {
     sendme: {
       installed: sendme,
       detail: sendme
-        ? "sendme is on PATH. POST /api/weixnet/sendme shares a file from the outbox."
+        ? "sendme is on PATH. An outbox file can leave, and the LazyVim look file can leave as myyard-look.css."
         : "sendme is not installed. A file drop still needs that CLI.",
     },
     rns: {
@@ -299,7 +317,13 @@ async function runSendme(args, opts, deps) {
     child.stderr.on("data", (buf) => {
       out += buf.toString();
     });
-    child.on("error", (error) => finish(null, error));
+    child.on("error", (error) => {
+      if (error && error.code === "ENOENT") {
+        finish(null, new HttpError(503, SENDME_MISSING));
+        return;
+      }
+      finish(null, error);
+    });
     child.on("exit", (code) => {
       if (opts.waitForExit || !ticketFromSendmeOutput(out)) {
         if (code && code !== 0) finish(null, new Error(out || `sendme exited ${code}`));
@@ -331,6 +355,52 @@ export async function listOutboxFiles(deps = {}) {
   }
   files.sort((a, b) => a.name.localeCompare(b.name));
   return { ok: true, files };
+}
+
+function lessonLooksClinical(text) {
+  const lower = String(text || "").toLowerCase();
+  return LESSON_PHI.some((hit) => lower.includes(hit));
+}
+
+/** Look CSS only. Empty text becomes the LazyVim lesson. Music is not in this file. */
+export function lessonFileBody(raw) {
+  if (raw != null && typeof raw !== "string") {
+    throw new HttpError(400, "The lesson file is CSS text.");
+  }
+  const source = typeof raw === "string" ? raw : "";
+  if (source.length > MAX_CSS_LEN) {
+    throw new HttpError(400, "That CSS is too long to send.");
+  }
+  if (lessonLooksClinical(source)) {
+    throw new HttpError(
+      400,
+      "Message blocked: looks like clinical or patient information. Use the hospital system.",
+    );
+  }
+  if (/\.(mp3|wav|ogg|m4a|flac|aac)\b/i.test(source) || /data:\s*audio/i.test(source)) {
+    throw new HttpError(
+      400,
+      "The lesson file is look CSS only. Music stays on the Music tab.",
+    );
+  }
+  const opened = cssForLazyVimOpen(source);
+  const css = sanitizeCustomCss(opened);
+  if (!css.trim()) {
+    throw new HttpError(
+      400,
+      "That CSS cannot leave. Remote links and imports stay off the ticket.",
+    );
+  }
+  return { css, stripped: css !== opened };
+}
+
+export async function shareLessonCss(input, deps = {}) {
+  const prepared = lessonFileBody(input?.css);
+  const outbox = deps.outbox ?? weixnetOutbox();
+  await mkdir(outbox, { recursive: true });
+  await writeFile(insideDir(outbox, LESSON_FILE_NAME), prepared.css, "utf8");
+  const shared = await shareOutboxFile({ file: LESSON_FILE_NAME }, deps);
+  return { ...shared, lookOnly: true, stripped: prepared.stripped };
 }
 
 export async function shareOutboxFile(input, deps = {}) {

@@ -4981,17 +4981,85 @@ fn run_file_bounded(program: &std::path::Path, script: &std::path::Path) -> Resu
   }
 }
 
-/// LazyVim is Neovim + the LazyVim distro. Binary is `nvim` (optional `NVIM_APPNAME=lazyvim`).
-fn spawn_lazyvim(path: &std::path::Path) -> bool {
-  let try_nvim = |appname: Option<&str>| -> bool {
-    let mut cmd = std::process::Command::new("nvim");
-    if let Some(name) = appname {
-      cmd.env("NVIM_APPNAME", name);
+/// Config root Neovim uses for `stdpath("config")`.
+fn nvim_config_root() -> std::path::PathBuf {
+  #[cfg(windows)]
+  {
+    if let Ok(local) = std::env::var("LOCALAPPDATA") {
+      if !local.is_empty() {
+        return std::path::PathBuf::from(local);
+      }
     }
-    cmd.arg(path).spawn().is_ok()
-  };
-  // Dedicated LazyVim config folder, then default nvim (usually LazyVim if that's what they installed).
-  try_nvim(Some("lazyvim")) || try_nvim(None)
+  }
+  if let Ok(xdg) = std::env::var("XDG_CONFIG_HOME") {
+    if !xdg.is_empty() {
+      return std::path::PathBuf::from(xdg);
+    }
+  }
+  let home = std::env::var("HOME")
+    .or_else(|_| std::env::var("USERPROFILE"))
+    .unwrap_or_default();
+  if home.is_empty() {
+    return std::path::PathBuf::from(".config");
+  }
+  std::path::PathBuf::from(home).join(".config")
+}
+
+/// `None` means the default config (`…/nvim`), where options.lua already sets
+/// the homework env. `Some("lazyvim")` is only when that named folder is the
+/// one that has init.lua. A missing named folder must not win: nvim still
+/// starts, and the real env would never load.
+fn lazyvim_appname(config_root: &std::path::Path) -> Option<&'static str> {
+  let nvim_init = config_root.join("nvim").join("init.lua");
+  let named_init = config_root.join("lazyvim").join("init.lua");
+  if nvim_init.is_file() {
+    return None;
+  }
+  if named_init.is_file() {
+    return Some("lazyvim");
+  }
+  None
+}
+
+/// LazyVim is Neovim plus the config already installed under the nvim config dir.
+fn spawn_lazyvim(path: &std::path::Path) -> bool {
+  let appname = lazyvim_appname(&nvim_config_root());
+  let mut cmd = std::process::Command::new("nvim");
+  if let Some(name) = appname {
+    cmd.env("NVIM_APPNAME", name);
+  }
+  cmd.arg(path).spawn().is_ok()
+}
+
+#[cfg(test)]
+mod lazyvim_env_tests {
+  use super::lazyvim_appname;
+
+  fn with_init(root: &std::path::Path, folder: &str) {
+    let dir = root.join(folder);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("init.lua"), "-- test\n").unwrap();
+  }
+
+  #[test]
+  fn default_nvim_config_keeps_the_installed_env() {
+    let root = std::env::temp_dir().join(format!("blkspace-nvim-env-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    with_init(&root, "nvim");
+    assert_eq!(lazyvim_appname(&root), None);
+    let _ = std::fs::remove_dir_all(&root);
+  }
+
+  #[test]
+  fn named_lazyvim_folder_is_used_only_when_it_is_the_install() {
+    let root = std::env::temp_dir().join(format!("blkspace-nvim-named-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    with_init(&root, "lazyvim");
+    assert_eq!(lazyvim_appname(&root), Some("lazyvim"));
+    with_init(&root, "nvim");
+    assert_eq!(lazyvim_appname(&root), None);
+    let _ = std::fs::remove_dir_all(&root);
+  }
 }
 
 // ─── Sendme-inspired share tickets (content-addressed drop) ───

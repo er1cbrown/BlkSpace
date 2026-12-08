@@ -37,6 +37,12 @@ pub struct ReticulumStatus {
   pub spool_dir: String,
   pub keys_dir: String,
   pub install: Option<String>,
+  /// Queued lines still on this laptop.
+  pub spool_records: usize,
+  /// Lines that left the spool. Stay at 0 until a note is removed after a receipt.
+  pub spool_drained: usize,
+  pub spool_bytes: u64,
+  pub spool_max_bytes: u64,
 }
 
 #[derive(Debug, Clone)]
@@ -269,7 +275,11 @@ fn compact_spool(path: &Path, now: i64) -> usize {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SpoolStats {
+  /// Queued lines. A failed line is counted apart from these.
   pub records: usize,
+  pub failed: usize,
+  /// Always 0. A socket handoff does not remove the line.
+  pub drained: usize,
   pub bytes: u64,
   /// Ceiling the spool is currently held to, in bytes.
   pub max_bytes: u64,
@@ -279,11 +289,11 @@ pub struct SpoolStats {
 pub fn spool_stats(app_dir: &Path) -> SpoolStats {
   let path = spool_path(app_dir);
   let bytes = fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
-  let records = fs::read_to_string(&path)
-    .map(|c| c.lines().filter(|l| !l.trim().is_empty()).count())
-    .unwrap_or(0);
+  let records = read_spool_records(&path);
   SpoolStats {
-    records,
+    records: records.iter().filter(|row| row.state != "failed").count(),
+    failed: records.iter().filter(|row| row.state == "failed").count(),
+    drained: 0,
     bytes,
     max_bytes: SPOOL_MAX_BYTES,
   }
@@ -387,6 +397,7 @@ pub fn reticulum_status(app_dir: &Path) -> ReticulumStatus {
     )
   };
 
+  let stats = spool_stats(app_dir);
   ReticulumStatus {
     ok: true,
     available,
@@ -405,6 +416,10 @@ pub fn reticulum_status(app_dir: &Path) -> ReticulumStatus {
     } else {
       Some(INSTALL_HINT.into())
     },
+    spool_records: stats.records,
+    spool_drained: stats.drained,
+    spool_bytes: stats.bytes,
+    spool_max_bytes: stats.max_bytes,
   }
 }
 
@@ -501,6 +516,8 @@ pub fn spool_event(
     "kind": kind,
     "spool": path.display().to_string(),
     "records": stats.records,
+    "failed": stats.failed,
+    "drained": stats.drained,
     "bytes": stats.bytes,
     "maxBytes": stats.max_bytes,
     "lxmf": false,
@@ -693,6 +710,10 @@ mod tests {
     assert!(!st.python_sidecar);
     assert!(st.keys_dir.ends_with(KEYS_DIR) || st.keys_dir.contains("keys"));
     assert!(st.spool_dir.ends_with(SPOOL_DIR) || st.spool_dir.contains("rns"));
+    assert_eq!(st.spool_records, 0);
+    assert_eq!(st.spool_drained, 0);
+    assert_eq!(st.spool_bytes, 0);
+    assert_eq!(st.spool_max_bytes, SPOOL_MAX_BYTES);
     if let Some(install) = &st.install {
       assert!(
         install.to_ascii_lowercase().contains("do not pip"),
@@ -901,7 +922,12 @@ mod tests {
     }
     let stats = spool_stats(&app);
     assert_eq!(stats.records, 1, "repeated identical announces collapse");
+    assert_eq!(stats.drained, 0);
     assert!(stats.bytes <= stats.max_bytes);
+    let status = reticulum_status(&app);
+    assert_eq!(status.spool_records, 1);
+    assert_eq!(status.spool_drained, 0);
+    assert_eq!(status.spool_bytes, stats.bytes);
   }
 
   #[test]
@@ -909,6 +935,8 @@ mod tests {
     let (_keep, app) = temp_app();
     let stats = spool_stats(&app);
     assert_eq!(stats.records, 0);
+    assert_eq!(stats.failed, 0);
+    assert_eq!(stats.drained, 0);
     assert_eq!(stats.bytes, 0);
     assert_eq!(stats.max_bytes, SPOOL_MAX_BYTES);
   }

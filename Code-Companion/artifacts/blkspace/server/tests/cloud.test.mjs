@@ -2402,6 +2402,20 @@ describe("LAN write gates", () => {
       body: JSON.stringify({ file: "note.txt" }),
     });
     expect(sendme.status).toBe(401);
+    const lesson = await fetch(base + "/api/weixnet/lesson", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ css: ".myyard-name { color: red; }" }),
+    });
+    expect(lesson.status).toBe(401);
+    const nvim = await fetch(base + "/api/nvim/session", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ css: ".myyard-name { color: red; }" }),
+    });
+    expect(nvim.status).toBe(401);
+    const nvimRead = await fetch(base + "/api/nvim/session");
+    expect(nvimRead.status).toBe(401);
     const receive = await fetch(base + "/api/weixnet/receive", {
       method: "POST",
       headers,

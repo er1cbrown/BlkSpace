@@ -12,6 +12,7 @@ import { Radio } from "lucide-react";
 import {
   getReticulumStatus,
   RNS_POLICY,
+  spoolQueueLine,
   type ReticulumStatus,
 } from "@/lib/reticulum";
 
@@ -71,6 +72,14 @@ export function ReticulumPanel() {
             {status.install}
           </p>
         )}
+        <p className="font-mono text-[11px] text-muted-foreground">
+          {spoolQueueLine(status ?? {})}
+        </p>
+        <p className="text-[11px] text-muted-foreground">
+          The cap keeps the newest lines, drops a line after 7 days, and
+          collapses a repeated announce. Drained stays at 0 until a note leaves
+          this laptop.
+        </p>
         <ul className="text-[11px] text-muted-foreground space-y-0.5">
           <li>Python sidecar: {String(RNS_POLICY.pythonSidecar)}</li>
           <li>LXMF identity store: {String(RNS_POLICY.lxmfIdentityStore)}</li>

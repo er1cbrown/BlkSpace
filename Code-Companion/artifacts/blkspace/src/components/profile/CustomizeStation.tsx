@@ -47,6 +47,7 @@ import {
 import { cn } from "@/lib/utils";
 import { audioUploadOk } from "@/lib/audio-mixtapes";
 import { getCurrentHandle, hasWebKey } from "@/lib/auth";
+import { hostedPost } from "@/lib/hosted-api";
 import {
   MAX_WEB_TAPE,
   appendWebProfileTrack,
@@ -60,6 +61,7 @@ import { useYardLinks } from "@/hooks/use-app-data";
 import { uploadImageFile } from "@/lib/upload-image";
 import { toast } from "sonner";
 import { MyYardLazyVimGuide } from "@/components/profile/MyYardLazyVimGuide";
+import { NvimEmbedSession } from "@/components/profile/NvimEmbedSession";
 import { MyYardPimpStudio } from "@/components/profile/MyYardPimpStudio";
 import {
   cssForLazyVimOpen,
@@ -137,6 +139,9 @@ export function CustomizeStation({
   const [photoLink, setPhotoLink] = useState("");
   const [audioLink, setAudioLink] = useState("");
   const [savingLink, setSavingLink] = useState(false);
+  const [lessonBusy, setLessonBusy] = useState(false);
+  const [lessonTicket, setLessonTicket] = useState("");
+  const [lessonNote, setLessonNote] = useState("");
   const queryClient = useQueryClient();
   const pageHandle = getCurrentHandle();
   const { data: sharedLinks = null } = useYardLinks(pageHandle);
@@ -1013,6 +1018,52 @@ export function CustomizeStation({
               toast.success("Starter CSS pasted — edit or Open in LazyVim");
             }}
             canOpenLazyVim={isTauri()}
+            onSendLesson={() => {
+              if (isTauri()) {
+                setLessonNote(
+                  "Open this yard in the browser to send the lesson. Sendme prints the ticket there.",
+                );
+                return;
+              }
+              if (!hasWebKey()) {
+                setLessonNote(
+                  "Sign in on this browser before the lesson can leave.",
+                );
+                return;
+              }
+              setLessonBusy(true);
+              setLessonNote("");
+              const css = cssForLazyVimOpen(a.customCss);
+              void hostedPost("/api/weixnet/lesson", { css })
+                .then(async (res) => {
+                  const body = (await res.json().catch(() => ({}))) as {
+                    ticket?: string;
+                    error?: string;
+                    stripped?: boolean;
+                  };
+                  if (!res.ok || !body.ticket) {
+                    throw new Error(body.error || "The lesson did not leave.");
+                  }
+                  setLessonTicket(body.ticket);
+                  setLessonNote(
+                    body.stripped
+                      ? "Ticket is live. Remote links stayed on this laptop. Leave this window open until the other laptop receives the file."
+                      : "Ticket is live. Leave this window open until the other laptop receives the file.",
+                  );
+                })
+                .catch((err) => {
+                  setLessonTicket("");
+                  setLessonNote(
+                    err instanceof Error
+                      ? err.message
+                      : "The lesson did not leave.",
+                  );
+                })
+                .finally(() => setLessonBusy(false));
+            }}
+            lessonBusy={lessonBusy}
+            lessonTicket={lessonTicket}
+            lessonNote={lessonNote}
             onOpenLazyVim={() => {
               tauriOpenMyYardCss(
                 getCurrentHandle() || "me",
@@ -1029,6 +1080,7 @@ export function CustomizeStation({
                 );
             }}
           />
+          <NvimEmbedSession css={cssForLazyVimOpen(a.customCss)} />
           <p className="text-sm text-muted-foreground">
             Raw CSS paints only your profile card (
             <code className="text-xs">.myyard-root</code>). Keyframes are

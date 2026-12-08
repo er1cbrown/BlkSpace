@@ -28,7 +28,7 @@ export const MYYARD_LAZYVIM_STARTER_CSS = `/* BKSPC MyYard — advanced look (sc
  *   .myyard-name .myyard-mood .myyard-about .myyard-banner .myyard-player
  *   var(--myyard-accent)
  *
- * Remote url(https://…) and @import are stripped. @keyframes are allowed.
+ * A remote address and an import are stripped. Keyframes are allowed.
  */
 
 .myyard-name {

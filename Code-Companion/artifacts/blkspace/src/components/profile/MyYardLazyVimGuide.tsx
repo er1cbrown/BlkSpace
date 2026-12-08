@@ -9,10 +9,18 @@ export function MyYardLazyVimGuide({
   onPasteStarter,
   onOpenLazyVim,
   canOpenLazyVim,
+  onSendLesson,
+  lessonBusy,
+  lessonTicket,
+  lessonNote,
 }: {
   onPasteStarter: () => void;
   onOpenLazyVim?: () => void;
   canOpenLazyVim?: boolean;
+  onSendLesson?: () => void;
+  lessonBusy?: boolean;
+  lessonTicket?: string;
+  lessonNote?: string;
 }) {
   return (
     <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 space-y-3 text-sm">
@@ -26,7 +34,7 @@ export function MyYardLazyVimGuide({
           <span className="text-foreground">Music</span> tab → pick/upload your
           song. LazyVim does not play audio.
         </li>
-        <li>Come back here. Paste starter CSS or Open in LazyVim.</li>
+        <li>Come back here. Paste starter CSS, Open in LazyVim, or Send lesson.</li>
         <li>
           In LazyVim: <code className="text-xs">i</code> type,{" "}
           <code className="text-xs">Esc</code>,{" "}
@@ -68,7 +76,26 @@ export function MyYardLazyVimGuide({
             Open in LazyVim
           </Button>
         )}
+        {onSendLesson && (
+          <Button
+            type="button"
+            size="sm"
+            disabled={lessonBusy}
+            onClick={onSendLesson}
+          >
+            {lessonBusy ? "Sending…" : "Send lesson"}
+          </Button>
+        )}
       </div>
+      <p className="text-[11px] text-muted-foreground">
+        Send lesson writes myyard-look.css and asks sendme for a ticket. The
+        file is look CSS only. Music stays on the Music tab. Leave this window
+        open until the other laptop receives the ticket, then Load CSS file.
+      </p>
+      {lessonTicket ? (
+        <p className="break-all font-mono text-xs">{lessonTicket}</p>
+      ) : null}
+      {lessonNote ? <p className="text-xs">{lessonNote}</p> : null}
       <p className="text-[11px] text-muted-foreground">
         Stuck? Esc then <code className="text-xs">:q!</code> Enter leaves
         without saving. You will not break the app.

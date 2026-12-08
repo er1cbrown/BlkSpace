@@ -97,6 +97,10 @@ describe("MyYard CSS + templates", () => {
     expect(cssForLazyVimOpen("")).toContain("i     type");
     expect(cssForLazyVimOpen("")).toBe(MYYARD_LAZYVIM_STARTER_CSS);
     expect(cssForLazyVimOpen("color: red;")).toBe("color: red;");
+    expect(sanitizeCustomCss(MYYARD_LAZYVIM_STARTER_CSS)).toBe(
+      MYYARD_LAZYVIM_STARTER_CSS,
+    );
+    expect(MYYARD_LAZYVIM_STARTER_CSS).not.toMatch(/\.mp3|data:\s*audio/i);
   });
 
   it("only treats 2+ hashes as a playlist", () => {

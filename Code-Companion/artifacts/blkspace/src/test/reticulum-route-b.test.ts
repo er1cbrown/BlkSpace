@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { CONNECTIVITY_ROUTES } from "@/lib/secure-connectivity-routes";
-import { RNS_INSTALL_HINT, RNS_POLICY } from "@/lib/reticulum";
+import {
+  RNS_INSTALL_HINT,
+  RNS_POLICY,
+  SPOOL_MAX_BYTES,
+  spoolQueueLine,
+} from "@/lib/reticulum";
 import { skeletonRoutes } from "@/lib/mesh-skeleton";
 
 describe("Route B RNS policy", () => {
@@ -27,6 +32,20 @@ describe("Route B RNS policy", () => {
       rnodeSerialBle: false,
       destHashesNextToNostrKeys: false,
     });
+  });
+
+  it("shows the spool cap on the panel line", () => {
+    expect(
+      spoolQueueLine({
+        spoolRecords: 1,
+        spoolDrained: 0,
+        spoolBytes: 120,
+        spoolMaxBytes: SPOOL_MAX_BYTES,
+      }),
+    ).toBe(`1 spooled · 0 drained · 120 / ${SPOOL_MAX_BYTES} bytes`);
+    expect(spoolQueueLine({})).toBe(
+      `0 spooled · 0 drained · 0 / ${SPOOL_MAX_BYTES} bytes`,
+    );
   });
 
   it("stays a parallel route in the mesh skeleton", () => {
