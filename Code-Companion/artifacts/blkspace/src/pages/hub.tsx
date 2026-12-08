@@ -50,8 +50,8 @@ import { isTauri } from "@/lib/tauri-api";
 export default function HubPage() {
   const { isGuest } = useGuestMode();
   const queryClient = useQueryClient();
-  const sharedHub = useYardHub(topic);
   const [topic, setTopic] = useState<HubTopic | "all">("all");
+  const sharedHub = useYardHub(topic);
   const [showPublish, setShowPublish] = useState(false);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
