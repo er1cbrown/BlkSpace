@@ -32,6 +32,7 @@ import {
   type RaceDifficulty,
   type RacerVehicle,
 } from "@/lib/typeverse-race";
+import { applyRaceFrame, openHostChannel } from "@/lib/host-channel";
 import {
   createTypeverseRace,
   fetchTypeverseRace,
@@ -119,6 +120,23 @@ export function TypeverseRacePanel({ moduleId }: { moduleId: TypeverseModuleId }
     };
   }, [race, phase, yardId]);
 
+  useEffect(() => {
+    const meHandle = () => (getCurrentHandle() || "").replace(/^@/, "").toLowerCase();
+    return openHostChannel(yardId, (frame) => {
+      if (frame.channel !== "race" || !frame.raceId) return;
+      const current = raceRef.current;
+      if (!current || current.id !== frame.raceId) return;
+      const next = applyRaceFrame(current, frame);
+      setRace(next);
+      if (phaseRef.current === "waiting" && next.startedAt) setPhase("racing");
+      if (next.status === "done" && next.winnerHandle && next.winnerHandle !== meHandle()) {
+        setNote(`${next.winnerHandle} finished first.`);
+        setPaid(0);
+        setPhase("result");
+      }
+    });
+  }, [yardId]);
+
   const verse = race?.verseText || "";
   const startMs = Date.parse(race?.startedAt || race?.createdAt || "") || now;
   const elapsed = phase === "racing" || phase === "result" ? Math.max(0, now - startMs) : 0;
@@ -136,6 +154,10 @@ export function TypeverseRacePanel({ moduleId }: { moduleId: TypeverseModuleId }
       : cpuPace;
   const correctRef = useRef(0);
   correctRef.current = correct;
+  const raceRef = useRef(race);
+  raceRef.current = race;
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase;
 
   function me() {
     return (getCurrentHandle() || "").replace(/^@/, "").toLowerCase();

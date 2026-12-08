@@ -2339,7 +2339,13 @@ export function createYardDesk(env) {
         WHERE race_id = ? AND handle = ? AND finished_at = '' AND progress < ?`,
       [correct, String(row.id), who, correct],
     );
-    return { ok: true };
+    return {
+      ok: true,
+      yardId: yard,
+      raceId: String(row.id),
+      handle: who,
+      progress: correct,
+    };
   }
 
   async function finishTypeverseRace(body, pubkey) {

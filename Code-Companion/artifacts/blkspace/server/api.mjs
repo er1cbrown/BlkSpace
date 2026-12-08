@@ -69,6 +69,12 @@ import {
   showNvimBuffer,
 } from "./nvim-embed.mjs";
 import {
+  openHostChannel,
+  publishRace,
+  publishRaceProgress,
+  publishScroll,
+} from "./host-channel.mjs";
+import {
   readLimited,
   saveYardAudio,
   serveYardAudio,
@@ -794,6 +800,11 @@ export function createApiHandler(env, { origins, development = false } = {}) {
           await desk.modDesk(pubkey, url.searchParams.get("yard") || ""),
         );
       }
+      if (req.method === "GET" && path === "/api/host/channel") {
+        const pubkey = authenticate(req, "", allowed);
+        limit(`host:${pubkey}`);
+        return openHostChannel(res, url.searchParams.get("yard") || "");
+      }
       if (req.method === "GET" && path === "/api/yards/typeverse/races") {
         return json(
           res,
@@ -1435,7 +1446,9 @@ export function createApiHandler(env, { origins, development = false } = {}) {
         );
       }
       if (path === "/api/yards/channels/lines") {
-        return json(res, 200, yardChannel.post(body, pubkey));
+        const posted = yardChannel.post(body, pubkey);
+        publishScroll(posted.line);
+        return json(res, 200, posted);
       }
       if (path === "/api/yards/look") {
         return json(
@@ -1585,16 +1598,24 @@ export function createApiHandler(env, { origins, development = false } = {}) {
         return json(res, 200, await desk.saveBattle(body, pubkey));
       }
       if (path === "/api/yards/typeverse/races") {
-        return json(res, 200, await desk.createTypeverseRace(body, pubkey));
+        const created = await desk.createTypeverseRace(body, pubkey);
+        publishRace(created.race);
+        return json(res, 200, created);
       }
       if (path === "/api/yards/typeverse/races/join") {
-        return json(res, 200, await desk.joinTypeverseRace(body, pubkey));
+        const joined = await desk.joinTypeverseRace(body, pubkey);
+        publishRace(joined.race);
+        return json(res, 200, joined);
       }
       if (path === "/api/yards/typeverse/races/progress") {
-        return json(res, 200, await desk.typeverseProgress(body, pubkey));
+        const saved = await desk.typeverseProgress(body, pubkey);
+        publishRaceProgress(saved);
+        return json(res, 200, { ok: true });
       }
       if (path === "/api/yards/typeverse/races/finish") {
-        return json(res, 200, await desk.finishTypeverseRace(body, pubkey));
+        const finished = await desk.finishTypeverseRace(body, pubkey);
+        publishRace(finished.race);
+        return json(res, 200, finished);
       }
       if (path === "/api/yards/mod/report") {
         return json(res, 200, await desk.fileReport(body, pubkey));

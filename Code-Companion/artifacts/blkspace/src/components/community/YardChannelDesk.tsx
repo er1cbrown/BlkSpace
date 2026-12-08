@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Hash, Send } from "lucide-react";
 import { toast } from "sonner";
@@ -13,6 +13,7 @@ import {
   postYardChannelLine,
 } from "@/lib/yard-channel";
 import { getCurrentHandle } from "@/lib/auth";
+import { openHostChannel } from "@/lib/host-channel";
 
 /** Channel list and scroll for one yard. Lines are shared across browsers. */
 export function YardChannelDesk({ yardId }: { yardId: string }) {
@@ -35,6 +36,16 @@ export function YardChannelDesk({ yardId }: { yardId: string }) {
     refetchInterval: 5_000,
   });
   const rows = lines.data || [];
+
+  useEffect(() => {
+    if (!yardId) return;
+    return openHostChannel(yardId, (frame) => {
+      if (frame.channel !== "scroll" || frame.channelId !== channel) return;
+      void qc.invalidateQueries({
+        queryKey: ["yard", "channel-lines", yardId, channel],
+      });
+    });
+  }, [yardId, channel, qc]);
 
   const send = async () => {
     const text = draft.trim();
