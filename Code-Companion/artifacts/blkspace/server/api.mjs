@@ -74,6 +74,7 @@ import {
   publishRaceProgress,
   publishScroll,
 } from "./host-channel.mjs";
+import { sendRoomNote } from "./room-link.mjs";
 import {
   readLimited,
   saveYardAudio,
@@ -1075,6 +1076,12 @@ export function createApiHandler(env, { origins, development = false } = {}) {
         const pubkey = authenticate(req, "", allowed);
         limit(`weixnet:${pubkey}`);
         return json(res, 200, await listOutboxFiles());
+      }
+      if (req.method === "POST" && path === "/api/weixnet/room") {
+        const { raw, body } = await readJson(req);
+        const pubkey = authenticate(req, raw, allowed);
+        limit(`weixnet:${pubkey}`);
+        return json(res, 200, await sendRoomNote(body));
       }
       if (req.method === "POST" && path === "/api/weixnet/sendme") {
         const { raw, body } = await readJson(req);

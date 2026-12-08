@@ -79,6 +79,26 @@ export async function reticulumAnnounceYard(
   return invoke("reticulum_announce_yard", { yard, handle });
 }
 
+export async function sendRoomNote(text: string, dest: string): Promise<{
+  ok: boolean;
+  dest?: string;
+  bytes?: number;
+  error?: string;
+}> {
+  const { hostedPost } = await import("@/lib/hosted-api");
+  const res = await hostedPost("/api/weixnet/room", { text, dest });
+  const body = (await res.json().catch(() => ({}))) as {
+    ok?: boolean;
+    dest?: string;
+    bytes?: number;
+    error?: string;
+  };
+  if (!res.ok) {
+    throw new Error(body.error || "The other machine did not take the note.");
+  }
+  return { ok: true, dest: body.dest, bytes: body.bytes };
+}
+
 export async function reticulumSendYardNote(
   yard: string,
   handle: string,
