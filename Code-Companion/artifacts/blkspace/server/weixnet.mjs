@@ -11,13 +11,25 @@ import { MAX_CSS_LEN, sanitizeCustomCss } from "../src/lib/myyard-layout.ts";
 import { probeWeixnetRelays } from "../src/lib/weixnet-relays.ts";
 import { HttpError } from "./http.mjs";
 
+export const IROH_RELAY_HTTP = "https://use1-1.relay.n0.iroh.link/";
+
+function readConfig() {
+  return {
+    bi9RpcUrl: process.env.BI9_RPC_URL || process.env.VITE_BI9_RPC_URL || "https://cloudflare-eth.com",
+    bi9ChainId: Number(process.env.BI9_CHAIN_ID || process.env.VITE_BI9_CHAIN_ID || 1),
+    bi9Contract: (process.env.BI9_CONTRACT || process.env.VITE_BI9_CONTRACT || "").trim(),
+    bkspcRpcUrl: process.env.BKSPC_RPC_URL || process.env.VITE_BKSPC_RPC_URL || "https://api.devnet.solana.com",
+    bkspcMint: (process.env.BKSPC_MINT || process.env.VITE_BKSPC_MINT || "").trim(),
+    bkspcCluster: (process.env.SOLANA_CLUSTER || process.env.VITE_SOLANA_CLUSTER || "devnet").trim(),
+  };
+}
+
 export const BI9_RPC_URL = process.env.BI9_RPC_URL || process.env.VITE_BI9_RPC_URL || "https://cloudflare-eth.com";
 export const BI9_CHAIN_ID = Number(process.env.BI9_CHAIN_ID || process.env.VITE_BI9_CHAIN_ID || 1);
 export const BI9_CONTRACT = (process.env.BI9_CONTRACT || process.env.VITE_BI9_CONTRACT || "").trim();
 export const BKSPC_RPC_URL = process.env.BKSPC_RPC_URL || process.env.VITE_BKSPC_RPC_URL || "https://api.devnet.solana.com";
 export const BKSPC_MINT = (process.env.BKSPC_MINT || process.env.VITE_BKSPC_MINT || "").trim();
 export const BKSPC_CLUSTER = (process.env.SOLANA_CLUSTER || process.env.VITE_SOLANA_CLUSTER || "devnet").trim();
-export const IROH_RELAY_HTTP = "https://use1-1.relay.n0.iroh.link/";
 
 const CACHE_MS = 20_000;
 const FILE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/;
@@ -169,11 +181,12 @@ export async function weixnetStatus(deps = {}) {
   const probeRelays =
     deps.probeRelays ?? (() => probeWeixnetRelays(timeoutMs));
   const localRns = deps.localRns ?? readLocalReticulum;
+  const cfg = readConfig();
   const [relays, bi9rpc, bkspcRpc, irohHttp, sendme, rns, rnsd, irohBin, rnsdEnv, local] =
     await Promise.all([
       probeRelays(),
-      jsonRpc(BI9_RPC_URL, "eth_chainId", [], fetchFn, timeoutMs),
-      jsonRpc(BKSPC_RPC_URL, "getHealth", [], fetchFn, timeoutMs),
+      jsonRpc(cfg.bi9RpcUrl, "eth_chainId", [], fetchFn, timeoutMs),
+      jsonRpc(cfg.bkspcRpcUrl, "getHealth", [], fetchFn, timeoutMs),
       httpReachable(IROH_RELAY_HTTP, fetchFn, timeoutMs),
       commandOnPath("sendme"),
       commandOnPath("rns"),
@@ -196,34 +209,34 @@ export async function weixnetStatus(deps = {}) {
       relays,
     },
     bi9: {
-      reachable: chainId === BI9_CHAIN_ID,
+      reachable: chainId === cfg.bi9ChainId,
       chainId,
-      rpcUrl: BI9_RPC_URL,
-      contract: BI9_CONTRACT,
-      deployed: Boolean(BI9_CONTRACT),
+      rpcUrl: cfg.bi9RpcUrl,
+      contract: cfg.bi9Contract,
+      deployed: Boolean(cfg.bi9Contract),
       trades: false,
       cashOut: false,
       detail: bi9rpc.ok
-        ? (BI9_CONTRACT ? "" : "RPC reachable; BI9 contract not configured.")
+        ? (cfg.bi9Contract ? "" : "RPC reachable; BI9 contract not configured.")
         : bi9rpc.error || "Ethereum did not answer",
     },
     bkspc: {
       reachable: bkspcRpc.ok && bkspcRpc.result === "ok",
-      cluster: BKSPC_CLUSTER,
+      cluster: cfg.bkspcCluster,
       health: bkspcRpc.ok ? String(bkspcRpc.result ?? "") : "",
-      rpcUrl: BKSPC_RPC_URL,
-      mint: BKSPC_MINT,
-      configured: Boolean(BKSPC_MINT),
+      rpcUrl: cfg.bkspcRpcUrl,
+      mint: cfg.bkspcMint,
+      configured: Boolean(cfg.bkspcMint),
       trades: false,
       cashOut: false,
-      detail: bkspcRpc.ok ? (BKSPC_MINT ? "" : "RPC reachable; BKSPC mint not configured.") : bkspcRpc.error || "Solana RPC did not answer",
+      detail: bkspcRpc.ok ? (cfg.bkspcMint ? "" : "RPC reachable; BKSPC mint not configured.") : bkspcRpc.error || "Solana RPC did not answer",
     },
     iroh: {
       relayHttp: irohHttp.ok === true,
       localNode: false,
       binary: irohBin,
       detail: irohHttp.ok
-        ? "The n0 relay answered HTTPS. No local Iroh node is running on this machine."
+        ? `n0 relay reachable via HTTPS.${irohBin ? " iroh CLI present." : ""} No in-process Iroh node in this server (Tauri iroh feature is separate).`
         : irohHttp.error || "The n0 relay did not answer.",
     },
     sendme: {
