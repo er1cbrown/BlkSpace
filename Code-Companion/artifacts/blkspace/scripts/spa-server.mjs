@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { HttpError, json, readJson } from "../server/http.mjs";
 import { readYardFile, readYardManifest } from "../server/yard-photos.mjs";
 import { listOutboxFiles, receiveTicket, shareLessonCss, shareOutboxFile, weixnetStatus } from "../server/weixnet.mjs";
-import { closeNvimSession, inputNvimSession, openNvimSession, readNvimSession } from "../server/nvim-embed.mjs";
+import { closeNvimSession, inputNvimSession, openNvimSession, readNvimSession, runNvimPython, showNvimBuffer } from "../server/nvim-embed.mjs";
 
 const root = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -70,6 +70,14 @@ async function handleApi(req, res, urlPath, url) {
     if (req.method === "POST" && urlPath === "/api/nvim/close") {
       await readJson(req);
       return json(res, 200, await closeNvimSession());
+    }
+    if (req.method === "POST" && urlPath === "/api/nvim/buffer") {
+      const { body } = await readJson(req);
+      return json(res, 200, await showNvimBuffer(body));
+    }
+    if (req.method === "POST" && urlPath === "/api/nvim/run") {
+      const { body } = await readJson(req);
+      return json(res, 200, await runNvimPython(body));
     }
     if (req.method === "POST" && urlPath === "/api/weixnet/receive") {
       const { body } = await readJson(req);

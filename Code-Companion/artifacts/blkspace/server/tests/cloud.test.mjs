@@ -2416,6 +2416,12 @@ describe("LAN write gates", () => {
     expect(nvim.status).toBe(401);
     const nvimRead = await fetch(base + "/api/nvim/session");
     expect(nvimRead.status).toBe(401);
+    const nvimRun = await fetch(base + "/api/nvim/run", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({}),
+    });
+    expect(nvimRun.status).toBe(401);
     const receive = await fetch(base + "/api/weixnet/receive", {
       method: "POST",
       headers,

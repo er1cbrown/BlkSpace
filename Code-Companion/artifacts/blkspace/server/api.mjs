@@ -65,6 +65,8 @@ import {
   inputNvimSession,
   openNvimSession,
   readNvimSession,
+  runNvimPython,
+  showNvimBuffer,
 } from "./nvim-embed.mjs";
 import {
   readLimited,
@@ -750,6 +752,18 @@ export function createApiHandler(env, { origins, development = false } = {}) {
         const pubkey = authenticate(req, raw, allowed);
         limit(`nvim:${pubkey}`);
         return json(res, 200, await closeNvimSession());
+      }
+      if (req.method === "POST" && path === "/api/nvim/buffer") {
+        const { raw, body } = await readJson(req);
+        const pubkey = authenticate(req, raw, allowed);
+        limit(`nvim:${pubkey}`);
+        return json(res, 200, await showNvimBuffer(body));
+      }
+      if (req.method === "POST" && path === "/api/nvim/run") {
+        const { raw, body } = await readJson(req);
+        const pubkey = authenticate(req, raw, allowed);
+        limit(`nvim:${pubkey}`);
+        return json(res, 200, await runNvimPython(body));
       }
       if (req.method === "POST" && path === "/api/homework/run") {
         if (env.BLKSPACE_HOMEWORK !== "1") {
