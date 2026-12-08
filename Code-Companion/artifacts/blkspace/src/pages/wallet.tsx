@@ -51,6 +51,7 @@ import { EconomyTermsCard } from "@/components/economy/EconomyTermsCard";
 import { EconomyAppealCard } from "@/components/economy/EconomyAppealCard";
 import { CashMenuPanel } from "@/components/economy/CashMenuPanel";
 import { CreatorMarketplacePanel } from "@/components/economy/CreatorMarketplacePanel";
+import { ShopifyStorePanel } from "@/components/economy/ShopifyStorePanel";
 import { OwnedNftsPanel } from "@/components/economy/OwnedNftsPanel";
 import { EconomyPillarsBar } from "@/components/economy/EconomyPillarsBar";
 import { ProgressionCard } from "@/components/economy/ProgressionCard";
@@ -673,6 +674,7 @@ function WalletPageContent() {
           <OwnedNftsPanel />
           <CashMenuPanel />
           <CreatorMarketplacePanel />
+          <ShopifyStorePanel />
         </TabsContent>
       </Tabs>
     </AppShell>

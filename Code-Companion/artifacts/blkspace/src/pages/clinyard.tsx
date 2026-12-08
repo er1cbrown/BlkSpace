@@ -21,7 +21,10 @@ import { EyeStudies } from "@/components/clinyard/EyeStudies";
 import { PaperDesk } from "@/components/clinyard/PaperDesk";
 import { VisionLab } from "@/components/clinyard/VisionLab";
 import { ClassDesk } from "@/components/clinyard/ClassDesk";
+import { H1bacDesk } from "@/components/clinyard/H1bacDesk";
+import { MsbdQuantumDesk } from "@/components/clinyard/MsbdQuantumDesk";
 import { GapHypothesesCard } from "@/components/clinyard/GapHypothesesCard";
+import { ProjectShelf } from "@/components/clinyard/ProjectShelf";
 
 const FORMAT: Record<DrillMode, string> = {
   mcq: "Question",
@@ -98,7 +101,10 @@ export default function ClinyardPage() {
           </CardContent>
         </Card>
 
+        <ProjectShelf />
         <ClassDesk />
+        <MsbdQuantumDesk />
+        <H1bacDesk />
         <GapHypothesesCard />
 
         {item && (

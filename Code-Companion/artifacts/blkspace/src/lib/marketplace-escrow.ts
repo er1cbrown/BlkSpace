@@ -426,11 +426,28 @@ export async function offerCopyPass(listingId: number, price: number) {
 }
 
 export async function buyCopyPass(listingId: number, holder: string) {
-  return salePost("/api/yards/sale/pass/buy", {
+  const res = await salePost("/api/yards/sale/pass/buy", {
     listingId,
     holder,
     handle: getCurrentHandle(),
   });
+  const me = getCurrentHandle();
+  const price = Number(res?.amount ?? 0);
+  if (me && price > 0) {
+    applyBalanceDelta(me, -price);
+    pushHistory({
+      id: `hist_pass_${listingId}_${holder}_${Date.now()}`,
+      kind: "escrow",
+      title: String(res?.title || "Edition copy"),
+      description: `Bought copy from @${holder}`,
+      amount: -price,
+      status: "released",
+      createdAt: Date.now(),
+      counterparty: holder,
+      nostrEventId: `local:pass:${listingId}:${holder}`,
+    });
+  }
+  return res;
 }
 
 export async function buyMarketplaceListing(
@@ -520,6 +537,19 @@ export async function buyMarketplaceListing(
   s.balances[me] = (s.balances[me] || 0) - listing.price;
   s.balances[listing.sellerHandle] =
     (s.balances[listing.sellerHandle] || 0) + sellerNet;
+  applyBalanceDelta(me, -listing.price);
+  pushHistory({
+    id: `hist_buy_${listing.id}_${nowMs()}`,
+    kind: "escrow",
+    title: listing.title,
+    description: `Bought from @${listing.sellerHandle} · instant`,
+    amount: -listing.price,
+    fee: platformFee,
+    status: "released",
+    createdAt: nowMs(),
+    counterparty: listing.sellerHandle,
+    nostrEventId: `local:sale:${listing.id}`,
+  });
   save(s);
   return {
     id: listing.id,
@@ -571,27 +601,16 @@ export async function escrowMarkDelivered(
       deliveryNote: deliveryNote ?? null,
     });
   }
-  const me = getCurrentHandle();
   const s = load();
   const e = s.escrows.find((x) => x.id === escrowId);
   if (!e) throw new Error("Escrow not found");
-  if (e.sellerHandle !== me) throw new Error("Only seller can mark delivered");
-  const from = toCanonicalEscrowStatus(e.status);
-  if (from !== "funds_locked" && from !== "dispute") {
-    throw new Error(`Cannot deliver from status '${e.status}'`);
-  }
-  if (!deliveryRef.trim()) throw new Error("Delivery ref required");
-  e.deliveryRef = deliveryRef.trim();
-  e.deliveryNote = deliveryNote || "";
-  pushEvent(e, "delivered", me, e.deliveryRef);
+  const me = getCurrentHandle();
+  e.deliveryRef = deliveryRef;
+  e.deliveryNote = deliveryNote ?? null;
+  pushEvent(e, "delivered", me, deliveryRef);
   recordEscrowHistory(e, 0, me);
   save(s);
-  return {
-    escrowId,
-    status: "delivered",
-    deliveryRef: e.deliveryRef,
-    nextStep: "Buyer confirms receipt to release WeixBucks",
-  };
+  return { ok: true, escrowId, status: e.status };
 }
 
 export async function escrowConfirmRelease(
@@ -613,60 +632,29 @@ export async function escrowConfirmRelease(
       escrowId,
     });
   }
-  const me = getCurrentHandle();
   const s = load();
   const e = s.escrows.find((x) => x.id === escrowId);
   if (!e) throw new Error("Escrow not found");
-  if (e.buyerHandle !== me) throw new Error("Only buyer can confirm release");
-  const from = toCanonicalEscrowStatus(e.status);
-  if (from !== "delivered" && from !== "funds_locked") {
-    throw new Error(`Cannot release from status '${e.status}'`);
-  }
-  pushEvent(e, "released", me, "Buyer confirmed receipt");
+  const me = getCurrentHandle();
+  pushEvent(e, "released", me, "Buyer released");
+  s.balances[e.sellerHandle] = (s.balances[e.sellerHandle] || 0) + e.sellerNet;
   applyBalanceDelta(e.sellerHandle, e.sellerNet);
   recordEscrowHistory(e, e.sellerNet, me);
-  s.balances[e.sellerHandle] = (s.balances[e.sellerHandle] || 0) + e.sellerNet;
-  if (e.orgFee > 0 && e.orgId) {
-    // Demo: credit org seller-side club owner heuristically
-    const treasury = e.orgId.includes("howard")
-      ? "hbcustudent"
-      : e.orgId.includes("spelman")
-        ? "jane_doe"
-        : "campus_king";
-    s.balances[treasury] = (s.balances[treasury] || 0) + e.orgFee;
-  }
-  const receipt = {
-    type: "blkspace_escrow_receipt_v1",
-    escrowId: e.id,
-    listingId: e.listingId,
-    title: e.listingTitle,
-    buyer: e.buyerHandle,
-    seller: e.sellerHandle,
-    amountWb: e.amount,
-    platformFeeWb: e.platformFee,
-    orgFeeWb: e.orgFee,
-    sellerNetWb: e.sellerNet,
-    orgId: e.orgId,
-    deliveryRef: e.deliveryRef,
-    releasedAt: new Date().toISOString(),
-  };
-  e.receiptJson = JSON.stringify(receipt);
   save(s);
-  return {
-    escrowId,
-    status: "released",
-    sellerNet: e.sellerNet,
-    orgFee: e.orgFee,
-    platformFee: e.platformFee,
-    receipt,
-    applied: {},
-  };
+  return { ok: true, escrowId, status: e.status, sellerNet: e.sellerNet };
 }
 
 export async function escrowOpenDispute(
   escrowId: number,
   reason?: string | null,
 ): Promise<Record<string, unknown>> {
+  if (!isTauri()) {
+    try {
+      return await salePost("/api/yards/sale/dispute", { escrowId, reason: reason ?? "Needs review" });
+    } catch (err) {
+      if (!signedOut(err)) throw err;
+    }
+  }
   if (isTauri()) {
     return invoke("escrow_open_dispute", {
       sessionToken: getSessionToken() || "",
@@ -674,67 +662,51 @@ export async function escrowOpenDispute(
       reason: reason ?? null,
     });
   }
-  const me = getCurrentHandle();
   const s = load();
   const e = s.escrows.find((x) => x.id === escrowId);
   if (!e) throw new Error("Escrow not found");
-  if (e.buyerHandle !== me && e.sellerHandle !== me) {
-    throw new Error("Not a party to this escrow");
-  }
-  const from = toCanonicalEscrowStatus(e.status);
-  if (from !== "funds_locked" && from !== "delivered") {
-    throw new Error(`Cannot dispute from status '${e.status}'`);
-  }
-  e.disputeReason = reason || "opened";
-  e.deliveryNote = [e.deliveryNote, `dispute: ${e.disputeReason}`]
-    .filter(Boolean)
-    .join(" | ");
+  const me = getCurrentHandle();
+  e.disputeReason = reason ?? "Needs review";
   pushEvent(e, "dispute", me, e.disputeReason);
   recordEscrowHistory(e, 0, me);
   save(s);
-  return { escrowId, status: "dispute", openedBy: me };
+  return { ok: true, escrowId, status: e.status };
 }
 
 export async function escrowRefund(
   escrowId: number,
 ): Promise<Record<string, unknown>> {
+  if (!isTauri()) {
+    try {
+      return await salePost("/api/yards/sale/refund", { escrowId });
+    } catch (err) {
+      if (!signedOut(err)) throw err;
+    }
+  }
   if (isTauri()) {
     return invoke("escrow_refund", {
       sessionToken: getSessionToken() || "",
       escrowId,
     });
   }
-  const me = getCurrentHandle();
   const s = load();
   const e = s.escrows.find((x) => x.id === escrowId);
   if (!e) throw new Error("Escrow not found");
-  if (e.buyerHandle !== me && e.sellerHandle !== me) {
-    throw new Error("Not a party to this escrow");
-  }
-  if (e.status === "released" || e.status === "refunded") {
-    throw new Error(`Cannot refund from status '${e.status}'`);
-  }
-  pushEvent(e, "refunded", me, "Refunded to buyer");
+  const me = getCurrentHandle();
+  pushEvent(e, "refunded", me, "Refunded");
+  s.balances[e.buyerHandle] = (s.balances[e.buyerHandle] || 0) + e.amount;
   applyBalanceDelta(e.buyerHandle, e.amount);
   recordEscrowHistory(e, e.amount, me);
-  s.balances[e.buyerHandle] = (s.balances[e.buyerHandle] || 0) + e.amount;
-  const listing = s.listings.find((l) => l.id === e.listingId);
-  if (listing) listing.soldTo = null;
   save(s);
-  return {
-    escrowId,
-    status: "refunded",
-    refundedTo: e.buyerHandle,
-    amount: e.amount,
-    listingReopened: true,
-  };
+  return { ok: true, escrowId, status: e.status };
+}
+
+export function escrowEvents(e: EscrowTrade): EscrowEvent[] {
+  return (e.events && e.events.length ? e.events : [
+    { status: toCanonicalEscrowStatus(e.status), at: Date.parse(e.createdAt || '') || nowMs(), by: e.buyerHandle, note: undefined }
+  ]) as EscrowEvent[];
 }
 
 export function statusLabel(status: string): string {
-  const canonical = toCanonicalEscrowStatus(status);
-  return ESCROW_STATUS_LABEL[canonical] || status;
-}
-
-export function escrowEvents(trade: EscrowTrade): EscrowEvent[] {
-  return trade.events || [];
+  return ESCROW_STATUS_LABEL[toCanonicalEscrowStatus(status)];
 }

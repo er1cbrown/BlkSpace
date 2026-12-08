@@ -4,6 +4,8 @@ import {
   homegroupBridge,
   renderHomegroupBridgeSheet,
 } from "./homegroup-oss";
+import { renderH1bacRunTxt } from "./clinyard/h1bac-stats";
+import { renderMsbd515ApaRun } from "./clinyard/msbd515-quantum";
 
 export type ConsolePost = {
   id: string;
@@ -887,7 +889,9 @@ export function yardShareFiles(
         "Linux vs GameOS: see linux-vs-gameos.txt and /console.html",
         "House 6 PC + 3 console Linux: see house-linux.txt",
         "MSBD 515 study desk: /ide?program=msbd515  msbd515-outreach.txt",
-        "Class files: emp.txt patients.csv visits.csv increased.txt",
+        "H1BAC WDBC morphology: /ide?program=h1bac  h1bac-run.txt",
+        "Class files: emp.txt patients.csv visits.csv increased.txt salary_increase.py",
+        "Full Desktop/project upload: /yard-share/clinyard/msbd515/",
         "Windows laptop: windows-homegroup.txt  \\\\HOST\\BlkSpace",
         "Bridge/gap hypotheses: /ide?program=gaps  bridge-gap-hypotheses.txt",
         "",
@@ -964,21 +968,11 @@ export function yardShareFiles(
     },
     {
       path: "msbd515-run.txt",
-      body: [
-        "BlkSpace Homework Run — yard-share",
-        "emp.txt True lines 10",
-        "patients 438 visits 1047",
-        "last real A1c, share >= 9 (complete cases)",
-        "Medicaid: 14/65 = 22%  missing A1c 3",
-        "Medicare: 20/177 = 11%  missing A1c 16",
-        "Private: 9/98 = 9%  missing A1c 7",
-        "Uninsured: 10/37 = 27%  missing A1c 14",
-        "Unknown: 1/8 = 12%  missing A1c 1",
-        "",
-        "Help Uninsured and Medicaid first. Missing A1c is highest for Uninsured.",
-        "This is the house save, not the Canvas upload.",
-        "",
-      ].join("\n"),
+      body: renderMsbd515ApaRun(),
+    },
+    {
+      path: "h1bac-run.txt",
+      body: renderH1bacRunTxt(),
     },
     {
       path: "windows-homegroup.txt",
@@ -992,7 +986,8 @@ export function yardShareFiles(
         "H2 sendme-iroh-transfer.md + ieee-features-review.md  Yard no hole-punch",
         "H3 amalgamation-feature-gap…md  WB earn, no cash-out",
         "H4 same doc  stories mock, live not started",
-        "H5 msbd515-run.txt  A1c table; no quantum in repo",
+        "H5 APA Uninsured 25.6% Medicaid 20.0% A1c>=9",
+        "H6 same 14/16 catch: kernel vs RBF = comparative-analysis use",
         "",
       ].join("\n"),
     },

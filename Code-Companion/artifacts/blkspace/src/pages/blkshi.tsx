@@ -6,6 +6,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { SendmeLaneCard } from "@/components/weixnet/SendmeLaneCard";
 import { listMixtapes } from "@/lib/audio-mixtapes";
 import { Bi9BookCard } from "@/components/economy/Bi9BookCard";
+import { getBkspcConfig } from "@/lib/bkspc-config";
+import { BLKCORE_BOOKS } from "@/lib/blkcore-finance";
+import { PaperTradePanel } from "@/components/economy/PaperTradePanel";
 
 type LaneStatus = {
   chainSocket: string;
@@ -86,13 +89,13 @@ export default function BlkshiPage() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Audio editions</CardTitle>
+            <CardTitle className="text-base">Audio editions / NFT ledger</CardTitle>
           </CardHeader>
           <CardContent className="text-sm text-muted-foreground space-y-2">
             <p>
               A mixtape listed from Audio is a BlkCore catalog row: a copy count
               priced in WeixBucks. BLKSHI shows that row. It does not take the
-              trade, and it does not mint a Solana NFT.
+              trade. An on-chain NFT mint only happens in the desktop/Tauri flow when explicitly minted.
             </p>
             {listMixtapes().length === 0 ? (
               <p>No audio editions on this device.</p>
@@ -100,50 +103,55 @@ export default function BlkshiPage() {
               <ul className="space-y-1">
                 {listMixtapes().map((mix) => (
                   <li key={mix.id}>
-                    {mix.title} ·{" "}
-                    {mix.priceWb > 0 ? `${mix.priceWb} WB` : "free"} ·{" "}
-                    {mix.editionSize} copies
-                    {mix.listingId
-                      ? ` · sale #${mix.listingId}`
-                      : " · not listed"}
+                    {mix.title} · {mix.priceWb > 0 ? `${mix.priceWb} WB` : "free"} · {mix.editionSize} copies
+                    {mix.listingId ? ` · sale #${mix.listingId}` : " · not listed"} · chain NFT: {mix.listingId ? "only if minted in desktop" : "n/a"}
                   </li>
                 ))}
               </ul>
             )}
-            <Link href="/audio" className="underline text-sm">
-              Open Audio
-            </Link>
+            <div className="flex gap-4">
+              <Link href="/audio" className="underline text-sm">Open Audio</Link>
+              <Link href="/wallet" className="underline text-sm">Open Wallet/Ledger</Link>
+            </div>
           </CardContent>
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Two coins, still closed</CardTitle>
+            <CardTitle className="text-base">Settlement status</CardTitle>
           </CardHeader>
           <CardContent className="text-sm text-muted-foreground space-y-2">
-            <p>
-              WeixBucks are practice points inside the yard. They are not cash,
-              and you cannot buy them.
-            </p>
-            <p>
-              BKSPC is the settlement coin on Solana. When a funded mint exists,
-              1,000 earned WeixBucks can settle as 1 BKSPC. Cash-out is closed
-              while the mint address is empty. BKSPC does not turn back into
-              WeixBucks.
-            </p>
-            <p>
-              BI9 is a separate ERC-20 on Ethereum. WeixBucks do not convert
-              into BI9. The contract address is empty on this build, and the
-              mint cap stays 0. An empty address is not something you can buy.
-            </p>
-            <p>
-              BlkSpace will not ask you to send SOL, HYPE, or dollars to a
-              personal wallet to “finish the coin.” A stranger who says the
-              chart is about to explode, and who cannot show who is allowed to
-              mint more, is how a rug pull takes the money you sent.
-            </p>
+            {(() => {
+              const bk = getBkspcConfig();
+              const bi9 = BLKCORE_BOOKS.bi9;
+              return (
+                <>
+                  <p>
+                    WeixBucks (WB) are in-yard practice points. They are not
+                    cash and not sold for USD.
+                  </p>
+                  <p>
+                    BKSPC (Solana): {bk.isMintConfigured ? `mint ${bk.mint}` : "mint not configured"}.
+                    {bk.isMintConfigured
+                      ? ` Settlement rule: ${bk.ratio.toLocaleString()} WB = 1 BKSPC by explicit withdrawal.`
+                      : " WB→BKSPC settlement/cash-out is closed until a funded mint is wired."}
+                    {status?.bkspc?.reachable ? ` RPC: reachable (${status.bkspc.cluster ?? bk.cluster}).` : " RPC: not reachable."}
+                  </p>
+                  <p>
+                    {bi9.name} ({bi9.symbol}, {bi9.chain} ERC-20): {bi9.deployed ? "deployed" : "not deployed"}
+                    {status?.bi9?.contract ? ` (contract ${status.bi9.contract})` : ", contract address empty"}. Cap {bi9.cap}, supply {bi9.totalSupply}.
+                    WB does not convert to {bi9.symbol}.
+                  </p>
+                  <p>
+                    BlkSpace will not ask you to send SOL, HYPE, or dollars to a
+                    personal wallet to “finish the coin.”
+                  </p>
+                </>
+              );
+            })()}
           </CardContent>
         </Card>
         <Bi9BookCard className="border-primary/15" />
+        <PaperTradePanel />
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Learn the real markets</CardTitle>

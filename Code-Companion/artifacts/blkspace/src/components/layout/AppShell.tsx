@@ -33,6 +33,7 @@ import {
   Disc3,
   TerminalSquare,
   Eye,
+  GraduationCap,
 } from "lucide-react";
 import { getCurrentHandle } from "@/lib/auth";
 import { useAppGetUser, useTauriGetNotifications } from "@/hooks/use-app-data";
@@ -160,6 +161,7 @@ export function AppShell({
     { href: "/hub/room", label: "Room", icon: Users, show: true },
     { href: "/blkshi", label: "BLKSHI", icon: Share2, show: true },
     { href: "/ide", label: "Homework", icon: TerminalSquare, show: true },
+    { href: "/mcat", label: "MCAT Study", icon: GraduationCap, show: true },
     { href: "/arcade", label: "Arcade", icon: Joystick, show: true },
     { href: "/eye-exam", label: "Eye exam", icon: Eye, show: true },
     { href: "/typeverse", label: "Typeverse", icon: Keyboard, show: true },

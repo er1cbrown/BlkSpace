@@ -157,6 +157,12 @@ export default function FocusPage() {
                 ClinYard drills
               </Button>
             </Link>
+            <Link href="/mcat">
+              <Button size="sm" variant="outline" className="gap-1">
+                <GraduationCap className="w-3 h-3" />
+                MCAT Study
+              </Button>
+            </Link>
             <Badge variant="outline">{prefs.campusLabel}</Badge>
             <Badge variant="secondary">Yard - {prefs.yardId}</Badge>
             {cred && (

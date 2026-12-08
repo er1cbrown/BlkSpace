@@ -525,6 +525,28 @@ export function createApiHandler(env, { origins, development = false } = {}) {
         if (!actual.startsWith(actualRoot + nodePath.sep))
           throw new HttpError(404, "Not found.");
         const info = statSync(actual);
+        if (info.isDirectory()) {
+          const names = readdirSync(actual).filter((n) => !n.startsWith(".")).sort();
+          const entries = [];
+          for (const name of names) {
+            const childRel = rel ? `${rel}/${name}` : name;
+            if (!isSafeSharePath(childRel)) continue;
+            try {
+              const child = statSync(nodePath.join(actual, name));
+              entries.push(child.isDirectory() ? `${childRel}/` : childRel);
+            } catch {
+              // skip
+            }
+          }
+          const html = renderShareIndex(entries);
+          res.writeHead(200, {
+            "content-type": "text/html; charset=utf-8",
+            "cache-control": "no-store",
+          });
+          if (req.method === "HEAD") return res.end();
+          res.end(html);
+          return;
+        }
         if (!info.isFile()) throw new HttpError(404, "Not found.");
         res.writeHead(200, {
           "content-type":

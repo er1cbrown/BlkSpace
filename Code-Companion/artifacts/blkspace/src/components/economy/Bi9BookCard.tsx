@@ -17,8 +17,7 @@ export function Bi9BookCard({ className }: { className?: string }) {
       <CardContent className="text-sm text-muted-foreground space-y-3">
         <p>
           {book.name} ({book.symbol}) is the {book.chain} treasury book. It is
-          recorded here so the desk can name it. It is not deployed. The mint
-          cap is {book.cap}, the minter is unset, and supply is {book.totalSupply}.
+          recorded here so the desk can name it. Contract: {book.deployed ? book.contract : "not configured (not deployed)"}. Mint cap {book.cap}, minter unset, supply {book.totalSupply}.
         </p>
         <ul className="space-y-1">
           <li>

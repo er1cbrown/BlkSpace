@@ -1,10 +1,10 @@
 /**
  * BlkCore finance books.
  *
- * WeixBucks price a yard listing. BKSPC is the only later settlement of earned
- * WeixBucks, and only by an explicit withdrawal. BI9 is recorded on this desk
- * as the Ethereum treasury book. It is not deployed, it does not price a
- * listing, and it does not accept or pay WeixBucks.
+ * WeixBucks (WB) price yard listings and are in-app practice points only.
+ * BKSPC is the only settlement path for earned WB (explicit withdrawal,
+ * only when a funded mint is configured). BI9 is recorded as an Ethereum
+ * treasury book; undeployed/empty address means not buyable/mintable here.
  *
  * Decision: docs/canonical-chain-decision.md. Contract: BI9.sol cap 0.
  */
@@ -27,13 +27,20 @@ export const BLKCORE_BOOKS = {
     wbRatio: 1000,
     explicitWithdrawalOnly: true,
   },
+  externalMerch: {
+    provider: "shopify" as const,
+    pricesYardSale: false,
+    settlesWeixBucks: false,
+    note: "External USD checkout link; separate from WB/BKSPC.",
+  },
   bi9: {
     symbol: BRAND.bi9Symbol,
     name: BRAND.bi9Name,
     chain: BRAND.bi9Chain,
-    chainId: 1,
+    chainId: Number((import.meta.env.VITE_BI9_CHAIN_ID as string | undefined) || 1) || 1,
     standard: "ERC-20" as const,
-    deployed: false,
+    deployed: Boolean(((import.meta.env.VITE_BI9_CONTRACT as string | undefined) || "").trim()),
+    contract: (((import.meta.env.VITE_BI9_CONTRACT as string | undefined) || "").trim()),
     cap: 0,
     minterSet: false,
     totalSupply: 0,

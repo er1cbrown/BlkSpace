@@ -11,9 +11,12 @@ import { MAX_CSS_LEN, sanitizeCustomCss } from "../src/lib/myyard-layout.ts";
 import { probeWeixnetRelays } from "../src/lib/weixnet-relays.ts";
 import { HttpError } from "./http.mjs";
 
-export const BI9_RPC_URL = "https://cloudflare-eth.com";
-export const BI9_CHAIN_ID = 1;
-export const BKSPC_RPC_URL = "https://api.devnet.solana.com";
+export const BI9_RPC_URL = process.env.BI9_RPC_URL || process.env.VITE_BI9_RPC_URL || "https://cloudflare-eth.com";
+export const BI9_CHAIN_ID = Number(process.env.BI9_CHAIN_ID || process.env.VITE_BI9_CHAIN_ID || 1);
+export const BI9_CONTRACT = (process.env.BI9_CONTRACT || process.env.VITE_BI9_CONTRACT || "").trim();
+export const BKSPC_RPC_URL = process.env.BKSPC_RPC_URL || process.env.VITE_BKSPC_RPC_URL || "https://api.devnet.solana.com";
+export const BKSPC_MINT = (process.env.BKSPC_MINT || process.env.VITE_BKSPC_MINT || "").trim();
+export const BKSPC_CLUSTER = (process.env.SOLANA_CLUSTER || process.env.VITE_SOLANA_CLUSTER || "devnet").trim();
 export const IROH_RELAY_HTTP = "https://use1-1.relay.n0.iroh.link/";
 
 const CACHE_MS = 20_000;
@@ -196,22 +199,24 @@ export async function weixnetStatus(deps = {}) {
       reachable: chainId === BI9_CHAIN_ID,
       chainId,
       rpcUrl: BI9_RPC_URL,
-      contract: "",
+      contract: BI9_CONTRACT,
+      deployed: Boolean(BI9_CONTRACT),
       trades: false,
       cashOut: false,
       detail: bi9rpc.ok
-        ? ""
+        ? (BI9_CONTRACT ? "" : "RPC reachable; BI9 contract not configured.")
         : bi9rpc.error || "Ethereum did not answer",
     },
     bkspc: {
       reachable: bkspcRpc.ok && bkspcRpc.result === "ok",
-      cluster: "devnet",
+      cluster: BKSPC_CLUSTER,
       health: bkspcRpc.ok ? String(bkspcRpc.result ?? "") : "",
       rpcUrl: BKSPC_RPC_URL,
-      mint: "",
+      mint: BKSPC_MINT,
+      configured: Boolean(BKSPC_MINT),
       trades: false,
       cashOut: false,
-      detail: bkspcRpc.ok ? "" : bkspcRpc.error || "Solana devnet did not answer",
+      detail: bkspcRpc.ok ? (BKSPC_MINT ? "" : "RPC reachable; BKSPC mint not configured.") : bkspcRpc.error || "Solana RPC did not answer",
     },
     iroh: {
       relayHttp: irohHttp.ok === true,

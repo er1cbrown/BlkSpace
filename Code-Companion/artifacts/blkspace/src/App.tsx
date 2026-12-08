@@ -41,6 +41,7 @@ const MeshTestPage = React.lazy(() => import("@/pages/mesh-test"));
 const ConnectPage = React.lazy(() => import("@/pages/connect"));
 const HubPage = React.lazy(() => import("@/pages/hub"));
 const FocusPage = React.lazy(() => import("@/pages/focus"));
+const McatPage = React.lazy(() => import("@/pages/mcat"));
 const ClinyardPage = React.lazy(() => import("@/pages/clinyard"));
 const EyeExamPage = React.lazy(() => import("@/pages/eye-exam"));
 const FacultyPage = React.lazy(() => import("@/pages/faculty"));
@@ -252,6 +253,7 @@ function Router() {
           component={() => <LabOnly component={RollbackPage} />}
         />
         <Route path="/focus" component={FocusPage} />
+        <Route path="/mcat" component={McatPage} />
         <Route path="/clinyard" component={ClinyardPage} />
         {/* Aliases — people search "yard clinic" / medtech drills */}
         <Route path="/yardclinic" component={ClinyardPage} />

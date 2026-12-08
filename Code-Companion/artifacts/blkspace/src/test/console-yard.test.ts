@@ -42,6 +42,7 @@ describe("console yard", () => {
     expect(files.some((file) => file.path === "emp.txt")).toBe(true);
     expect(files.some((file) => file.path === "increased.txt")).toBe(true);
     expect(files.some((file) => file.path === "msbd515-run.txt")).toBe(true);
+    expect(files.some((file) => file.path === "h1bac-run.txt")).toBe(true);
     expect(files.some((file) => file.path === "windows-homegroup.txt")).toBe(
       true,
     );

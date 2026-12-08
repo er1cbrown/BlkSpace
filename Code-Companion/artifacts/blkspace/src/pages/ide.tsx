@@ -30,6 +30,7 @@ import {
   toPercentPy,
 } from "@/lib/clinyard/dr-program";
 import { ensureMsbd515Notebook } from "@/lib/clinyard/msbd515-outreach";
+import { ensureH1bacNotebook } from "@/lib/clinyard/h1bac-morph";
 
 const LANGS: { id: CellLang; label: string }[] = [
   { id: "python", label: "Python" },
@@ -79,10 +80,15 @@ export default function IdePage() {
       return;
     }
     if (program === "gaps") {
-      const { ensureGapsNotebook } = await import(
-        "@/lib/clinyard/bridge-gap-hypotheses"
-      );
-      const row = ensureGapsNotebook();
+      void import("@/lib/clinyard/bridge-gap-hypotheses").then((mod) => {
+        const row = mod.ensureGapsNotebook();
+        setActiveId(row.id);
+        setTick((n) => n + 1);
+      });
+      return;
+    }
+    if (program === "h1bac") {
+      const row = ensureH1bacNotebook();
       setActiveId(row.id);
       setTick((n) => n + 1);
       return;

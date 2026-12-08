@@ -65,11 +65,21 @@ export const GAP_HYPOTHESES: GapHypothesis[] = [
     id: "H5",
     gap: "Clinic desk is MSBD 515 CSVs; quantum medicine is not in the tree",
     hypothesis:
-      "patients.csv + visits.csv + msbd515-run.txt are the IM precision numbers (A1c ≥ 9 by insurance, MNAR). No project file implements a QPU care path.",
-    bridge: "/ide?program=msbd515 · yard-share/patients.csv · yard-share/msbd515-run.txt",
-    test: "msbd515-run.txt Uninsured 27% Medicaid 22%; grep quantum in docs/features = none",
+      "APA figures: Uninsured 25.6% (n=39), Medicaid 20.0% (n=65) A1c ≥ 9 on last visit. BMI IQR 14.8–48.1. Those rates fund outreach.",
+    bridge: "/ide?program=msbd515 · /clinyard MsbdQuantumDesk · Desktop/project/*.png",
+    test: "uncontrolled_by_insurance.png Private 9.9 Medicare 10.6 Medicaid 20.0 Uninsured 25.6",
     not: "Quantum EHR / QPU insulin choice as a BlkSpace feature",
-    source: "yard-share/msbd515-run.txt · src/lib/clinyard/msbd515-outreach.ts",
+    source: "Desktop/project/uncontrolled_by_insurance.png · src/lib/clinyard/msbd515-quantum.ts",
+  },
+  {
+    id: "H6",
+    gap: "Need a fair quantum vs classical score on the same clinic table",
+    hypothesis:
+      "Same 119/16 split, glucose+BMI. Weighted kernel and weighted RBF both catch 14/16. Similar accuracy is the comparative-analysis use case. Rates still pick the insurance group.",
+    bridge: "/clinyard MsbdQuantumDesk · MSBD515_quantum_comparative_analysis.docx",
+    test: "KERNEL_MODELS both catch 14; RBF 10 FA κ=0.642; kernel 12 FA κ=0.600",
+    not: "QPU advantage or replacing the APA outreach rates",
+    source: "Desktop/project/MSBD515_quantum_comparative_analysis.docx · src/lib/clinyard/msbd515-quantum.ts",
   },
 ];
 
@@ -101,7 +111,7 @@ export function gapsNotebook(): HomeworkNotebook {
         source: [
           "# Merge: Homegroup bridge · sendme · precision IM · quantum",
           "",
-          "Five testable hypotheses. Clinic numbers stay classical. Files move on /dav.",
+          "Six testable hypotheses. Clinic numbers stay classical (A1c + H1BAC WDBC). Files move on /dav.",
           renderGapHypothesesTxt(),
         ].join("\n"),
       },

@@ -16,8 +16,8 @@ export function GapHypothesesCard() {
       </CardHeader>
       <CardContent className="space-y-3 text-sm text-muted-foreground">
         <p>
-          Homegroup, /dav, sendme, diabetes outreach, and quantum vs clinic
-          in one table.
+          Homegroup, /dav, sendme, diabetes outreach, H1BAC morphology, and
+          quantum vs clinic in one table.
         </p>
         <div className="overflow-x-auto rounded-md border">
           <table className="w-full text-left text-xs">

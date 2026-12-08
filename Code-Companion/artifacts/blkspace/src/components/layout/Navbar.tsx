@@ -30,6 +30,7 @@ export function Navbar() {
     { href: "/hub", label: "Hub" },
     { href: "/hub/room", label: "Room" },
     { href: "/ide", label: "Homework" },
+    { href: "/mcat", label: "MCAT" },
     { href: "/blkshi", label: "BLKSHI" },
     { href: "/focus", label: "Focus" },
     { href: "/faculty", label: "Faculty" },
