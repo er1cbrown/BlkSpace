@@ -43,6 +43,8 @@ export interface HubItem {
   createdAt: string;
   /** Soft earn education tags — not auto-paid yet */
   earnHint: string;
+  /** Built-in card. A published item leaves this unset. */
+  sample?: boolean;
 }
 
 const STORE = "blkspace_content_hub_v1";
@@ -119,7 +121,7 @@ export const HUB_TOPICS: {
 
 function seed(): HubItem[] {
   const now = Date.now();
-  return [
+  const rows: HubItem[] = [
     {
       id: `hub_${now}_1`,
       topic: "chess",
@@ -132,6 +134,7 @@ function seed(): HubItem[] {
       yardId: "tsu",
       createdAt: new Date(now - 86400000).toISOString(),
       earnHint: "Teach → Cred · host tournament → prize WB path",
+      sample: true,
     },
     {
       id: `hub_${now}_2`,
@@ -212,6 +215,7 @@ function seed(): HubItem[] {
       earnHint: "Playable Hub · share card · systems club",
     },
   ];
+  return rows.map((item) => ({ ...item, sample: true }));
 }
 
 function load(): HubItem[] {

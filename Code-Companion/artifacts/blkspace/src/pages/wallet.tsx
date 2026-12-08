@@ -49,6 +49,7 @@ import { WalletDisclaimer } from "@/components/economy/WalletDisclaimer";
 import { EconomyPolicyPanel } from "@/components/economy/EconomyPolicyPanel";
 import { EconomyTermsCard } from "@/components/economy/EconomyTermsCard";
 import { EconomyAppealCard } from "@/components/economy/EconomyAppealCard";
+import { CashMenuPanel } from "@/components/economy/CashMenuPanel";
 import { CreatorMarketplacePanel } from "@/components/economy/CreatorMarketplacePanel";
 import { OwnedNftsPanel } from "@/components/economy/OwnedNftsPanel";
 import { EconomyPillarsBar } from "@/components/economy/EconomyPillarsBar";
@@ -670,6 +671,7 @@ function WalletPageContent() {
 
         <TabsContent value="marketplace" className="space-y-4">
           <OwnedNftsPanel />
+          <CashMenuPanel />
           <CreatorMarketplacePanel />
         </TabsContent>
       </Tabs>

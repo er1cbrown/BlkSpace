@@ -61,6 +61,7 @@ const RollbackPage = React.lazy(() => import("@/pages/rollback"));
 const TermsPage = React.lazy(() => import("@/pages/terms"));
 const BlkshiPage = React.lazy(() => import("@/pages/blkshi"));
 const HubDoorPage = React.lazy(() => import("@/pages/hub-door"));
+const HeritagePage = React.lazy(() => import("@/pages/heritage"));
 const YardHotelPage = React.lazy(() => import("@/pages/yard-hotel"));
 
 function LabOnly({ component: Page }: { component: React.ComponentType }) {
@@ -230,6 +231,7 @@ function Router() {
         <Route path="/leaderboard" component={LeaderboardPage} />
         <Route path="/media" component={MediaPage} />
         <Route path="/hub/room" component={YardHotelPage} />
+        <Route path="/heritage" component={HeritagePage} />
         <Route path="/hub/:handle/:slug" component={HubDoorPage} />
         <Route path="/hub/:handle" component={HubDoorPage} />
         <Route path="/hub" component={HubPage} />

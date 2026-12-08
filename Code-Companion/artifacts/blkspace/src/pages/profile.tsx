@@ -66,7 +66,11 @@ import {
   useTauriCreateWallPost,
   useTauriApproveWallPost,
   useTauriUpdateProfileLayout,
+  useYardFriends,
+  useYardLinks,
   useYardLook,
+  useYardPro,
+  useYardSong,
   useYardWall,
 } from "@/hooks/use-app-data";
 import { showEarnFromResult } from "@/components/economy/EarnToast";
@@ -82,6 +86,8 @@ import {
 import { loadLocalMyYard, saveLocalMyYard } from "@/lib/myyard-storage";
 import { applySharedLook, saveSharedYardLook } from "@/lib/yard-look";
 import { saveYardWallNote } from "@/lib/yard-wall";
+import { saveSharedFriends } from "@/lib/yard-friends";
+import { saveSharedPro } from "@/lib/yard-pro";
 import { useQueryClient } from "@tanstack/react-query";
 import { getYardTheme } from "@/lib/yard-themes";
 import { LogosDeckPlayer } from "@/components/profile/LogosDeckPlayer";
@@ -134,6 +140,11 @@ export default function ProfilePage() {
   const queryClient = useQueryClient();
   const { data: sharedLook = null } = useYardLook(handle || currentUser);
   const { data: sharedWall = [] } = useYardWall(handle || currentUser);
+  const { data: sharedSong = null } = useYardSong(handle || currentUser);
+  const { data: sharedLinks = null } = useYardLinks(handle || currentUser);
+  const { data: sharedFriends = [] } = useYardFriends(handle || currentUser);
+  const { data: sharedPro = null } = useYardPro(handle || currentUser);
+  const [localTrackName, setLocalTrackName] = useState("");
 
   const [profileTheme, setProfileTheme] = useState<ThemeKey>("classic");
   const [profileSong, setProfileSong] = useState<string | null>(null);
@@ -308,6 +319,44 @@ export default function ProfilePage() {
   }, [user, profileHandle]);
 
   useEffect(() => {
+    if (isTauri() || !profileHandle) return;
+    let cancel = false;
+    const load = () => {
+      void import("@/lib/profile-music-web").then(({ loadWebProfileTape }) => {
+        if (cancel) return;
+        setLocalTrackName(loadWebProfileTape(profileHandle)[0]?.trackName || "");
+      });
+    };
+    load();
+    const onMusic = (event: Event) => {
+      const detail = (event as CustomEvent<{ handle?: string }>).detail;
+      if (!detail?.handle || detail.handle === profileHandle) load();
+    };
+    window.addEventListener("blkspace-profile-music", onMusic);
+    return () => {
+      cancel = true;
+      window.removeEventListener("blkspace-profile-music", onMusic);
+    };
+  }, [profileHandle]);
+
+  const shownSongName = isTauri()
+    ? currentSongBlob?.filename || ""
+    : localTrackName || sharedSong?.trackName || sharedLinks?.trackName || "";
+  const sharedPhotos = isTauri() ? [] : sharedLinks?.photos || [];
+  const sharedAudio = isTauri() ? "" : sharedLinks?.audioUrl || "";
+  const shownTapeIds =
+    tapeIds.length > 0 ? tapeIds : sharedAudio ? [sharedAudio] : [];
+  const shownTapeTracks = shownTapeIds.map((id) => ({
+    id,
+    src: id === sharedAudio ? sharedAudio : (srcById[id] ?? null),
+    name:
+      audioBlobs.find((b) => b.hash === id)?.filename ||
+      (id === sharedAudio ? sharedLinks?.trackName || undefined : undefined),
+  }));
+  const shownAudioSrc =
+    (profileSong && srcById[profileSong]) || shownTapeTracks[0]?.src || null;
+
+  useEffect(() => {
     if (!isTauri()) return;
     const token = getSessionToken();
     if (!token) return;
@@ -384,9 +433,9 @@ export default function ProfilePage() {
 
   // Load lead track. Extra tape tracks load lazily via onNeedTrack (only if 2+).
   useEffect(() => {
-    const lead = tapeIds[0] || profileSong;
+    const lead = tapeIds[0] || sharedAudio || profileSong;
     if (lead) requestTrack(lead);
-  }, [tapeIds, profileSong, requestTrack]);
+  }, [tapeIds, sharedAudio, profileSong, requestTrack]);
 
   // Banner image from blob hash
   useEffect(() => {
@@ -426,6 +475,7 @@ export default function ProfilePage() {
       return [];
     }
   })();
+  const shownFriends = isTauri() ? topFriends : sharedFriends;
 
   const pendingWallPosts = isTauri()
     ? wallPostsApi.filter((p) => !p.approved)
@@ -457,12 +507,14 @@ export default function ProfilePage() {
                   {user.displayName?.charAt(0) ?? "?"}
                 </AvatarFallback>
               </Avatar>
-              {tapeIds.length > 0 && aesthetic.showMusic && (
+              {(shownTapeIds.length > 0 && aesthetic.showMusic) ||
+              sharedAudio ? (
                 <div className="mb-2 w-[min(18rem,calc(100vw-7rem))]">
                   <ProfileMusicPlayer
-                    hash={tapeIds[0] || profileSong}
-                    src={audioSrc}
+                    hash={shownTapeIds[0] || profileSong}
+                    src={shownAudioSrc}
                     trackName={
+                      shownSongName ||
                       currentSongBlob?.filename ||
                       (profileSong
                         ? `${profileSong.slice(0, 8)}…`
@@ -470,11 +522,11 @@ export default function ProfilePage() {
                     }
                     subtitle="Now playing"
                     compact
-                    tracks={tapeTracks}
+                    tracks={shownTapeTracks}
                     onNeedTrack={requestTrack}
                   />
                 </div>
-              )}
+              ) : null}
             </div>
             <div className="absolute top-4 right-4 flex gap-2 z-10">
               {isOwnProfile && (
@@ -701,9 +753,10 @@ export default function ProfilePage() {
               displayName={user.displayName ?? user.handle ?? "User"}
             />
 
-            {aesthetic.showGallery && (
+            {(aesthetic.showGallery || sharedPhotos.length > 0) && (
               <ProfileGallery
                 aesthetic={aesthetic}
+                links={sharedPhotos}
                 emptyHint={
                   isOwnProfile
                     ? "Add photos in Customize → Photos so visitors see your gallery."
@@ -715,22 +768,47 @@ export default function ProfilePage() {
             {aesthetic.showTopFriends && (
               <div className="mb-6">
                 <TopFriends
-                  friends={topFriends}
+                  friends={shownFriends}
+                  showDefaults={isTauri()}
                   editable={isOwnProfile}
                   onEdit={() => {
                     const handles = prompt(
                       "Top friends (comma handles)",
-                      topFriends.map((f) => f.handle).join(","),
+                      shownFriends.map((f) => f.handle).join(","),
                     );
-                    if (!handles) return;
-                    const next = handles.split(",").map((h, i) => ({
-                      handle: h.trim(),
-                      label: h.trim().split("_")[0] || `Friend ${i + 1}`,
-                    }));
+                    if (handles == null) return;
+                    const next = handles
+                      .split(",")
+                      .map((h) => h.trim())
+                      .filter(Boolean)
+                      .slice(0, 8)
+                      .map((h, i) => ({
+                        handle: h,
+                        label: h.split("_")[0] || `Friend ${i + 1}`,
+                      }));
                     if (isTauri()) {
                       updateTopFriends.mutate(JSON.stringify(next));
+                      toast.success("Top friends updated");
+                      return;
                     }
-                    toast.success("Top friends updated");
+                    const page = user.handle || profileHandle;
+                    void saveSharedFriends(
+                      page,
+                      next.map((friend) => friend.handle),
+                    )
+                      .then(() => {
+                        toast.success("Top friends stay on the yard.");
+                        void queryClient.invalidateQueries({
+                          queryKey: ["yard", "friends", page],
+                        });
+                      })
+                      .catch((err) => {
+                        toast.error(
+                          err instanceof Error
+                            ? err.message
+                            : "Could not save that to the yard.",
+                        );
+                      });
                   }}
                 />
               </div>
@@ -788,11 +866,25 @@ export default function ProfilePage() {
 
                 <TabsContent value="pro">
                   <ProProfileTab
-                    initialJson={(user as any).proProfileJson}
+                    key={user.handle || profileHandle}
+                    initialJson={
+                      isTauri()
+                        ? (user as any).proProfileJson
+                        : sharedPro
+                          ? JSON.stringify(sharedPro)
+                          : (user as any).proProfileJson
+                    }
                     isOwn={isOwnProfile}
-                    onSave={(json) => {
-                      if (isTauri()) updateProProfile.mutate(json);
-                      else toast.success("Saved locally (web preview)");
+                    onSave={async (json) => {
+                      if (isTauri()) {
+                        updateProProfile.mutate(json);
+                        return;
+                      }
+                      const page = user.handle || profileHandle;
+                      await saveSharedPro(page, json);
+                      await queryClient.invalidateQueries({
+                        queryKey: ["yard", "pro", page],
+                      });
                     }}
                   />
                 </TabsContent>
@@ -1007,12 +1099,18 @@ export default function ProfilePage() {
                       <Music className="w-8 h-8 text-primary" />
                       <div>
                         <div className="font-semibold text-xl">
-                          {tapeIds.length > 1 ? "Profile tape" : "Profile Song"}
+                          {shownTapeIds.length > 1
+                            ? "Profile tape"
+                            : "Profile Song"}
                         </div>
                         <div className="text-sm text-muted-foreground">
-                          {tapeIds.length > 1
-                            ? "Visitors hear your tape — skip only when 2+ tracks"
-                            : "MyYard classic — visitors hear your vibe"}
+                          {isTauri()
+                            ? shownTapeIds.length > 1
+                              ? "Visitors hear your tape — skip only when 2+ tracks"
+                              : "MyYard classic — visitors hear your vibe"
+                            : sharedAudio
+                              ? "The song link stays on the yard. A second laptop still needs Turso."
+                              : "The song name stays on the yard."}
                         </div>
                       </div>
                     </div>
@@ -1020,44 +1118,51 @@ export default function ProfilePage() {
                     <Card className="border-primary/30">
                       <CardContent className="pt-5 pb-4">
                         <div className="font-medium mb-1">
-                          {currentSongBlob?.filename ||
+                          {shownSongName ||
                             (profileSong ? "Uploaded track" : "No song set")}
                         </div>
                         <div className="text-sm text-muted-foreground mb-3">
-                          {profileSong
-                            ? isTauri()
-                              ? `hash ${profileSong.slice(0, 12)}…`
-                              : "Browser track (web preview)"
-                            : isTauri()
-                              ? "Upload audio on Media to set your profile song"
-                              : "Use Customize → Music to upload a track in this browser"}
+                          {sharedAudio && !isTauri()
+                            ? "The song link stays on the yard. A second laptop still needs Turso."
+                            : shownSongName && !isTauri() && !shownAudioSrc
+                              ? "The audio stays in the browser that set it."
+                              : profileSong
+                                ? isTauri()
+                                  ? `hash ${profileSong.slice(0, 12)}…`
+                                  : "The audio stays in this browser."
+                                : isTauri()
+                                  ? "Upload audio on Media to set your profile song"
+                                  : "Use Customize → Music to name a song in this browser"}
                         </div>
 
                         <div className="bg-muted/40 p-3 rounded-lg">
                           <ProfileMusicPlayer
-                            hash={tapeIds[0] || profileSong}
-                            src={audioSrc}
+                            hash={shownTapeIds[0] || profileSong}
+                            src={shownAudioSrc}
                             trackName={
                               currentSongBlob?.filename ||
+                              sharedLinks?.trackName ||
                               (profileSong ? "Uploaded track" : null) ||
                               undefined
                             }
                             subtitle={
-                              tapeIds.length > 1
+                              shownTapeIds.length > 1
                                 ? "Your tape"
-                                : profileSong
+                                : profileSong || sharedAudio
                                   ? isOwnProfile
                                     ? "Your profile song"
                                     : "Profile song"
                                   : "No song set yet"
                             }
-                            tracks={tapeTracks}
+                            tracks={shownTapeTracks}
                             onNeedTrack={requestTrack}
                           />
                           <p className="text-[10px] text-center mt-2 text-muted-foreground">
                             {isTauri()
                               ? "Profile song — local / Iroh blobs when uploaded"
-                              : "Profile song — web data URL when set in Customize"}
+                              : sharedAudio
+                                ? "The song link stays on the yard. A second laptop still needs Turso."
+                                : "The song name stays on the yard."}
                           </p>
                         </div>
 

@@ -905,6 +905,7 @@ export function useAppCreateMarketplaceListing() {
       qc.invalidateQueries({ queryKey: ["tauri", "marketplace"] });
       qc.invalidateQueries({ queryKey: ["tauri", "ownedNfts"] });
       qc.invalidateQueries({ queryKey: ["tauri", "escrows"] });
+      qc.invalidateQueries({ queryKey: ["web", "user"] });
     },
   });
 }
@@ -945,6 +946,7 @@ export function useAppBuyMarketplaceListing() {
       qc.invalidateQueries({ queryKey: ["tauri", "marketplace"] });
       qc.invalidateQueries({ queryKey: ["tauri", "wallet"] });
       qc.invalidateQueries({ queryKey: ["tauri", "user"] });
+      qc.invalidateQueries({ queryKey: ["web", "user"] });
       qc.invalidateQueries({ queryKey: ["tauri", "ownedNfts"] });
       qc.invalidateQueries({ queryKey: ["tauri", "escrows"] });
     },
@@ -985,6 +987,7 @@ export function useEscrowConfirmRelease() {
       qc.invalidateQueries({ queryKey: ["tauri", "marketplace"] });
       qc.invalidateQueries({ queryKey: ["tauri", "wallet"] });
       qc.invalidateQueries({ queryKey: ["tauri", "user"] });
+      qc.invalidateQueries({ queryKey: ["web", "user"] });
     },
   });
 }
@@ -1014,6 +1017,7 @@ export function useEscrowRefund() {
       qc.invalidateQueries({ queryKey: ["tauri", "marketplace"] });
       qc.invalidateQueries({ queryKey: ["tauri", "wallet"] });
       qc.invalidateQueries({ queryKey: ["tauri", "user"] });
+      qc.invalidateQueries({ queryKey: ["web", "user"] });
     },
   });
 }
@@ -1788,6 +1792,102 @@ export function useYardChannelLines(
       return listYardChannelLines(yardId, slug);
     },
     enabled: enabled && !!yardId && !!slug,
+    refetchInterval: 5_000,
+  });
+}
+
+export function useYardFriends(handle: string) {
+  return useQuery({
+    queryKey: ["yard", "friends", handle],
+    queryFn: async () => {
+      const { loadYardFriends } = await import("@/lib/yard-friends");
+      return loadYardFriends(handle);
+    },
+    enabled: !IS_TAURI && !!handle,
+    refetchInterval: 5_000,
+  });
+}
+
+export function useYardCash() {
+  return useQuery({
+    queryKey: ["yard", "cash"],
+    queryFn: async () => {
+      const { loadCashMenu } = await import("@/lib/yard-cash");
+      return loadCashMenu();
+    },
+    enabled: !IS_TAURI,
+    refetchInterval: 5_000,
+  });
+}
+
+export function useYardHeritage() {
+  return useQuery({
+    queryKey: ["yard", "heritage"],
+    queryFn: async () => {
+      const { loadHeritageShelf } = await import("@/lib/yard-heritage");
+      return loadHeritageShelf();
+    },
+    enabled: !IS_TAURI,
+    refetchInterval: 5_000,
+  });
+}
+
+export function useYardHub(topic: string) {
+  return useQuery({
+    queryKey: ["yard", "hub", topic || "all"],
+    queryFn: async () => {
+      const { loadSharedHub } = await import("@/lib/yard-hub");
+      return loadSharedHub((topic || "all") as "all");
+    },
+    enabled: !IS_TAURI,
+    refetchInterval: 5_000,
+  });
+}
+
+export function useYardPro(handle: string) {
+  return useQuery({
+    queryKey: ["yard", "pro", handle],
+    queryFn: async () => {
+      const { loadYardPro } = await import("@/lib/yard-pro");
+      return loadYardPro(handle);
+    },
+    enabled: !IS_TAURI && !!handle,
+    refetchInterval: 5_000,
+  });
+}
+
+export function useYardLesson() {
+  return useQuery({
+    queryKey: ["yard", "lesson"],
+    queryFn: async () => {
+      const { loadYardLesson } = await import("@/lib/yard-lesson");
+      return loadYardLesson();
+    },
+    enabled: !IS_TAURI,
+    refetchInterval: 5_000,
+  });
+}
+
+export function useYardSong(handle: string) {
+  return useQuery({
+    queryKey: ["yard", "song", handle],
+    queryFn: async () => {
+      const { loadYardSong } = await import("@/lib/yard-song");
+      return loadYardSong(handle);
+    },
+    enabled: !IS_TAURI && !!handle,
+    refetchInterval: 5_000,
+  });
+}
+
+export function useYardLinks(handle: string) {
+  return useQuery({
+    queryKey: ["yard", "links", handle],
+    queryFn: async () => {
+      const { loadYardLinks } = await import("@/lib/yard-links");
+      return loadYardLinks(handle);
+    },
+    enabled: !IS_TAURI && !!handle,
     refetchInterval: 5_000,
   });
 }

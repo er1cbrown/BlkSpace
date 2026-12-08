@@ -263,4 +263,222 @@ describe("yard sale handoff", () => {
       await rm(dir, { recursive: true, force: true });
     }
   });
+
+  test("practice credits pay for every marketplace item", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "yard-sale-all-"));
+    const file = path.join(dir, "sale.json");
+    const adaKey = generateSecretKey();
+    const beauKey = generateSecretKey();
+    const catalog = [
+      ["mix", "instant"],
+      ["logos-deck", "instant"],
+      ["theme", "instant"],
+      ["media", "instant"],
+      ["ticket", "instant"],
+      ["service", "instant"],
+      ["art", "escrow"],
+      ["mockup", "escrow"],
+      ["blueprint", "escrow"],
+      ["merch-digital", "escrow"],
+      ["fashion", "escrow"],
+    ];
+    try {
+      const sale = createYardSale({ file });
+      expect(() => sale.create(listing({ priceSymbol: "BI9" }), ada)).toThrow(/WeixBucks/);
+      expect(() => sale.create(listing({ currency: "BKSPC" }), ada)).toThrow(/WeixBucks/);
+      expect(sale.listings("tsu").listings).toEqual([]);
+
+      let themeId = 0;
+      for (const [itemType, mode] of catalog) {
+        const listed = sale.create(
+          listing({
+            title: itemType,
+            price: 4,
+            itemType,
+            fulfillmentMode: mode,
+            priceSymbol: "WB",
+          }),
+          ada,
+        );
+        if (itemType === "theme") themeId = listed.id;
+        const bought = sale.buy({ listingId: listed.id, handle: "beau_yard" }, beau);
+        expect(bought.fulfillmentMode).toBe(mode);
+        expect(bought.status).toBe(mode === "instant" ? "released" : "funds_locked");
+        expect(bought.sellerNet).toBe(4);
+      }
+
+      const readyFashion = sale.create(
+        listing({
+          title: "Ready jacket",
+          price: 20,
+          itemType: "fashion",
+          fulfillmentMode: "instant",
+        }),
+        ada,
+      );
+      const settled = sale.buy({ listingId: readyFashion.id, handle: "beau_yard" }, beau);
+      expect(settled).toMatchObject({
+        fulfillmentMode: "instant",
+        status: "released",
+        platformFee: 1,
+        sellerNet: 19,
+      });
+      expect(sale.balance("tsu", "beau_yard")).toBe(436);
+      expect(sale.balance("tsu", "ada_yard")).toBe(543);
+
+      const offered = sale.offerPass(
+        { listingId: themeId, price: 8, handle: "beau_yard" },
+        beau,
+      );
+      expect(offered).toMatchObject({ askWb: 8, holderPaid: false });
+      expect(sale.listings("tsu").passes).toEqual([
+        expect.objectContaining({ listingId: themeId, holder: "beau_yard", askWb: 8 }),
+      ]);
+      const passed = sale.buyPass(
+        { listingId: themeId, holder: "beau_yard", handle: "ada_yard" },
+        ada,
+      );
+      expect(passed).toMatchObject({
+        passed: true,
+        holderPaid: false,
+        amount: 8,
+        sellerNet: 8,
+        status: "released",
+      });
+      expect(sale.listings("tsu").passes).toEqual([]);
+      expect(sale.balance("tsu", "beau_yard")).toBe(436);
+      expect(sale.balance("tsu", "ada_yard")).toBe(543);
+      expect(sale.copies(ada).copies[0]).toMatchObject({
+        listingId: themeId,
+        holder: "ada_yard",
+        askWb: 0,
+      });
+
+      const kept = createYardSale({ file });
+      expect(kept.balance("tsu", "beau_yard")).toBe(436);
+      expect(kept.balance("tsu", "ada_yard")).toBe(543);
+      expect(kept.listings("tsu").listings.map((row) => row.itemType).sort()).toEqual([]);
+      expect(kept.copies(ada).copies[0].title).toBe("theme");
+      expect(kept.escrows(beau).escrows).toHaveLength(5);
+
+      const handler = createApiHandler({ YARD_SALE_FILE: file }, { development: true });
+      const wbPath = "/api/yards/wb?yard=tsu&handle=beau_yard";
+      const purse = await call(
+        handler,
+        "GET",
+        wbPath,
+        undefined,
+        proof("GET", wbPath, "", beauKey),
+      );
+      expect(purse.status).toBe(409);
+
+      const freshDir = await mkdtemp(path.join(tmpdir(), "yard-sale-http-all-"));
+      const fresh = path.join(freshDir, "sale.json");
+      try {
+        const http = createApiHandler({ YARD_SALE_FILE: fresh }, { development: true });
+        const theme = listing({
+          title: "Vibrant yard",
+          price: 20,
+          itemType: "theme",
+          fulfillmentMode: "instant",
+        });
+        const raised = await call(
+          http,
+          "POST",
+          "/api/yards/sale",
+          theme,
+          proof("POST", "/api/yards/sale", JSON.stringify(theme), adaKey),
+        );
+        expect(raised.status).toBe(200);
+        const board = await call(http, "GET", "/api/yards/sale?yard=tsu");
+        expect(board.body.listings[0]).toMatchObject({
+          itemType: "theme",
+          fulfillmentMode: "instant",
+          price: 20,
+        });
+        const buyBody = { listingId: raised.body.id, handle: "beau_yard" };
+        const bought = await call(
+          http,
+          "POST",
+          "/api/yards/sale/buy",
+          buyBody,
+          proof("POST", "/api/yards/sale/buy", JSON.stringify(buyBody), beauKey),
+        );
+        expect(bought.body).toMatchObject({
+          status: "released",
+          fulfillmentMode: "instant",
+          sellerNet: 19,
+        });
+        const beauWb = "/api/yards/wb?yard=tsu&handle=beau_yard";
+        const adaWb = "/api/yards/wb?yard=tsu&handle=ada_yard";
+        const beauPurse = await call(
+          http,
+          "GET",
+          beauWb,
+          undefined,
+          proof("GET", beauWb, "", beauKey),
+        );
+        const adaPurse = await call(
+          http,
+          "GET",
+          adaWb,
+          undefined,
+          proof("GET", adaWb, "", adaKey),
+        );
+        expect(beauPurse.body.balance).toBe(480);
+        expect(adaPurse.body.balance).toBe(519);
+
+        const passBody = { listingId: raised.body.id, price: 8, handle: "beau_yard" };
+        const pass = await call(
+          http,
+          "POST",
+          "/api/yards/sale/pass",
+          passBody,
+          proof("POST", "/api/yards/sale/pass", JSON.stringify(passBody), beauKey),
+        );
+        expect(pass.body).toMatchObject({ askWb: 8, holderPaid: false });
+        const takeBody = {
+          listingId: raised.body.id,
+          holder: "beau_yard",
+          handle: "ada_yard",
+        };
+        const took = await call(
+          http,
+          "POST",
+          "/api/yards/sale/pass/buy",
+          takeBody,
+          proof("POST", "/api/yards/sale/pass/buy", JSON.stringify(takeBody), adaKey),
+        );
+        expect(took.body).toMatchObject({ passed: true, holderPaid: false, sellerNet: 8 });
+        const copiesPath = "/api/yards/sale/copies";
+        const held = await call(
+          http,
+          "GET",
+          copiesPath,
+          undefined,
+          proof("GET", copiesPath, "", adaKey),
+        );
+        expect(held.body.copies[0]).toMatchObject({
+          holder: "ada_yard",
+          title: "Vibrant yard",
+          askWb: 0,
+        });
+
+        const blocked = listing({ title: "Closed book", priceSymbol: "BI9" });
+        const refused = await call(
+          http,
+          "POST",
+          "/api/yards/sale",
+          blocked,
+          proof("POST", "/api/yards/sale", JSON.stringify(blocked), adaKey),
+        );
+        expect(refused.status).toBe(400);
+        expect(refused.body.error).toMatch(/WeixBucks/);
+      } finally {
+        await rm(freshDir, { recursive: true, force: true });
+      }
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
 });

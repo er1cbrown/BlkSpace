@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Briefcase, GraduationCap, Sparkles } from "lucide-react";
 import { toast } from "sonner";
+import { isTauri } from "@/lib/tauri-api";
 
 export interface ProProfileData {
   headline: string;
@@ -38,7 +39,7 @@ const EMPTY: ProProfileData = {
 interface ProProfileTabProps {
   initialJson?: string;
   isOwn: boolean;
-  onSave?: (json: string) => void;
+  onSave?: (json: string) => void | Promise<void>;
 }
 
 /** LinkedIn / Handshake professional layer */
@@ -47,22 +48,32 @@ export function ProProfileTab({
   isOwn,
   onSave,
 }: ProProfileTabProps) {
-  const [data, setData] = useState<ProProfileData>(EMPTY);
+  const [data, setDataState] = useState<ProProfileData>(EMPTY);
   const [skillInput, setSkillInput] = useState("");
+  const dirty = useRef(false);
+  const setData = (next: ProProfileData) => {
+    dirty.current = true;
+    setDataState(next);
+  };
 
   useEffect(() => {
-    if (!initialJson) return;
+    if (dirty.current || !initialJson) return;
     try {
       const parsed = JSON.parse(initialJson) as Partial<ProProfileData>;
-      setData({ ...EMPTY, ...parsed });
+      setDataState({ ...EMPTY, ...parsed });
     } catch {
-      setData(EMPTY);
+      setDataState(EMPTY);
     }
   }, [initialJson]);
 
-  const save = () => {
-    onSave?.(JSON.stringify(data));
-    toast.success("Pro profile saved");
+  const save = async () => {
+    try {
+      await onSave?.(JSON.stringify(data));
+      dirty.current = false;
+      toast.success(isTauri() ? "Pro profile saved" : "The resume stays on the yard.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not save that to the yard.");
+    }
   };
 
   return (
@@ -71,6 +82,11 @@ export function ProProfileTab({
         <Briefcase className="h-4 w-4" />
         Handshake + LinkedIn style — internships, skills, open to work
       </div>
+      {!isTauri() && (
+        <p className="text-[11px] text-muted-foreground">
+          The resume stays on the yard.
+        </p>
+      )}
 
       <div className="flex flex-wrap gap-2">
         {data.openToWork && (

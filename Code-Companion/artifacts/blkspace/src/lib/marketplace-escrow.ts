@@ -418,11 +418,19 @@ export async function listMyCopies(): Promise<CopyPass[]> {
 
 /** Offer the copy you hold. The sleeve is paid again. You are not. */
 export async function offerCopyPass(listingId: number, price: number) {
-  return salePost("/api/yards/sale/pass", { listingId, price });
+  return salePost("/api/yards/sale/pass", {
+    listingId,
+    price,
+    handle: getCurrentHandle(),
+  });
 }
 
 export async function buyCopyPass(listingId: number, holder: string) {
-  return salePost("/api/yards/sale/pass/buy", { listingId, holder });
+  return salePost("/api/yards/sale/pass/buy", {
+    listingId,
+    holder,
+    handle: getCurrentHandle(),
+  });
 }
 
 export async function buyMarketplaceListing(

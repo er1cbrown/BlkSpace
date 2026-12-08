@@ -296,7 +296,7 @@ export async function syncYardBoard(yardId: string): Promise<void> {
     }
   }
   for (const pin of latest.pins) {
-    if (pin.yardId === yard && !seenPins.has(pin.id)) {
+    if (pin.yardId === yard && !seenPins.has(pin.id) && isSafeHttpUrl(pin.image)) {
       await postJson("/api/yards/pins", pin);
     }
   }

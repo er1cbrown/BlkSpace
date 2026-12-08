@@ -237,9 +237,9 @@ export function CreatorMarketplacePanel() {
           <h4 className="font-bold">Yard Sale</h4>
         </div>
         <p className="text-sm text-muted-foreground mb-3">
-          Start with a mix, a Logos Deck, or a theme. Buyers pay in WeixBucks
-          and get it right away. Custom fashion is made to order. Platform fee{" "}
-          {formatFeePercent(marketplaceFeeBps)}.
+          Practice WeixBucks pay for every item on this board. Ready now
+          settles right away. Made to order waits until you deliver. Platform
+          fee {formatFeePercent(marketplaceFeeBps)}.
           {bkspcWired ? (
             <span className="text-primary"> BKSPC devnet: active.</span>
           ) : null}

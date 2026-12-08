@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Store } from "lucide-react";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
+import { CashMenuPanel } from "@/components/economy/CashMenuPanel";
 import { YardSaleListings } from "@/components/economy/YardSaleListings";
 import { resolveCommunityYardTheme } from "@/lib/yard-themes";
 import { useTauriGetCommunities } from "@/hooks/use-app-data";
@@ -38,11 +39,12 @@ export function YardSaleTab({ yardId, communityName }: YardSaleTabProps) {
           {communityName} Yard Sale
         </CardTitle>
         <p className="text-sm text-muted-foreground">
-          Ready now: mixes, Logos Decks, and yard themes. Custom fashion is made
-          to order.
+          Practice WeixBucks pay for every item. Ready now settles right away.
+          Made to order waits for delivery.
         </p>
       </CardHeader>
       <CardContent className="space-y-4">
+        <CashMenuPanel />
         {yard && (
           <div className="flex flex-wrap gap-2 text-xs">
             {yard.norms.map((norm) => (

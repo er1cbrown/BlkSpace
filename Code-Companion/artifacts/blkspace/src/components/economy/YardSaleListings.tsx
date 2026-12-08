@@ -210,6 +210,9 @@ export function YardSaleListings({
   return (
     <div className="space-y-2">
       <p className="text-[10px] text-muted-foreground px-1">
+        Practice WeixBucks pay for every item on this board.
+      </p>
+      <p className="text-[10px] text-muted-foreground px-1">
         {readyCount} ready now
         {orderCount > 0 ? ` · ${orderCount} made to order` : ""}
       </p>

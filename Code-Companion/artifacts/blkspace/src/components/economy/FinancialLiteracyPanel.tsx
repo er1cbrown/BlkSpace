@@ -1,4 +1,7 @@
+import { useState } from "react";
 import { Link } from "wouter";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -7,6 +10,10 @@ import {
   LITERACY_PRINCIPLES,
   MARKETS_101,
 } from "@/lib/earn-literacy";
+import { saveYardLesson } from "@/lib/yard-lesson";
+import { getCurrentHandle } from "@/lib/auth";
+import { isTauri } from "@/lib/tauri-api";
+import { useYardLesson } from "@/hooks/use-app-data";
 import {
   GraduationCap,
   ArrowRight,
@@ -21,6 +28,26 @@ import { BRAND } from "@/lib/brand";
  * Amalgamation thesis: culture + identity + literacy, not casino cosplay.
  */
 export function FinancialLiteracyPanel() {
+  const queryClient = useQueryClient();
+  const handle = getCurrentHandle();
+  const shared = useYardLesson();
+  const finished = isTauri() ? [] : shared.data || [];
+  const mine = finished.some((row) => row.handle === handle);
+  const [saving, setSaving] = useState(false);
+
+  const markFinished = async () => {
+    setSaving(true);
+    try {
+      await saveYardLesson(handle);
+      await queryClient.invalidateQueries({ queryKey: ["yard", "lesson"] });
+      toast.success("The lesson stays on the yard.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not save that to the yard.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <div id="literacy" className="space-y-6">
       <Card className="border-primary/20 bg-primary/5">
@@ -85,6 +112,40 @@ export function FinancialLiteracyPanel() {
               </div>
             ))}
           </div>
+          {!isTauri() && (
+            <div className="space-y-2 border-t border-border/60 pt-3">
+              <p className="text-xs text-muted-foreground">
+                The finished mark stays on the yard.
+              </p>
+              {finished.length === 0 ? (
+                <p className="text-xs text-muted-foreground">
+                  No one has finished Markets 101 on this yard yet.
+                </p>
+              ) : (
+                <ul className="space-y-1">
+                  {finished.map((row) => (
+                    <li key={row.handle} className="text-xs text-foreground">
+                      @{row.handle} finished Markets 101.
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {mine ? (
+                <p className="text-xs font-medium text-foreground">
+                  You finished Markets 101.
+                </p>
+              ) : (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={saving}
+                  onClick={markFinished}
+                >
+                  I finished Markets 101
+                </Button>
+              )}
+            </div>
+          )}
         </CardContent>
       </Card>
 

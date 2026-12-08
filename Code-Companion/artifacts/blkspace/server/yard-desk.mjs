@@ -91,6 +91,29 @@ function optionalRef(value) {
   return out;
 }
 
+const READY_NOW = new Set([
+  "mix",
+  "logos-deck",
+  "theme",
+  "media",
+  "ticket",
+  "service",
+]);
+
+function fulfillmentOf(itemType, requested) {
+  if (requested === "instant") return "instant";
+  if (requested === "escrow") return "escrow";
+  return READY_NOW.has(itemType) ? "instant" : "escrow";
+}
+
+function assertWbPrice(body) {
+  const raw = body?.priceSymbol ?? body?.currency ?? body?.symbol ?? body?.book;
+  if (raw == null || String(raw).trim() === "") return;
+  const symbol = String(raw).trim().toUpperCase();
+  if (symbol === "WB" || symbol === "WEIXBUCKS") return;
+  throw new HttpError(400, "Listings are priced in WeixBucks.");
+}
+
 function looksLikePhi(body) {
   const lower = body.toLowerCase();
   return PHI.some((hit) => lower.includes(hit));
@@ -955,11 +978,11 @@ export function createYardDesk(env) {
     );
     const itemRef = optionalRef(body.itemRef || body.item_ref);
     const deliveryHint = optionalRef(body.deliveryHint || body.delivery_hint);
+    assertWbPrice(body);
     const requested = String(
       body.fulfillmentMode || body.fulfillment_mode || "",
     );
-    const fulfillment =
-      itemType === "mix" && requested === "instant" ? "instant" : "escrow";
+    const fulfillment = fulfillmentOf(itemType, requested);
     const isNft = body.isNft === true && itemType !== "mix" ? 1 : 0;
     const createdAt = new Date().toISOString();
     const inserted = (

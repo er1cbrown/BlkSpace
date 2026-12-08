@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
+import { useQueryClient } from "@tanstack/react-query";
 import { AppShell } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -36,6 +37,10 @@ import {
 import { ShareCardButton } from "@/components/social/ShareCardButton";
 import { playShellPath } from "@/lib/share-card";
 import { hostedPost } from "@/lib/hosted-api";
+import { getCurrentHandle } from "@/lib/auth";
+import { useYardHub } from "@/hooks/use-app-data";
+import { saveSharedHub } from "@/lib/yard-hub";
+import { isTauri } from "@/lib/tauri-api";
 
 /**
  * Content Hub — amalgamation media shelf (chess lessons, live links, fashion,
@@ -44,6 +49,8 @@ import { hostedPost } from "@/lib/hosted-api";
  */
 export default function HubPage() {
   const { isGuest } = useGuestMode();
+  const queryClient = useQueryClient();
+  const sharedHub = useYardHub(topic);
   const [topic, setTopic] = useState<HubTopic | "all">("all");
   const [showPublish, setShowPublish] = useState(false);
   const [title, setTitle] = useState("");
@@ -74,21 +81,39 @@ export default function HubPage() {
 
   const items = useMemo(() => {
     void tick;
-    return listHubItems(topic);
-  }, [topic, tick]);
+    const local = listHubItems(topic);
+    const remote = sharedHub.data;
+    if (!remote || isTauri()) return local;
+    const seen = new Set(remote.map((item) => item.id));
+    const mine = getCurrentHandle();
+    const pending = local.filter(
+      (item) =>
+        !item.sample &&
+        !/^hub_\d+_\d+$/.test(item.id) &&
+        item.authorHandle === mine &&
+        !seen.has(item.id),
+    );
+    return [...pending, ...remote].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+    );
+  }, [topic, tick, sharedHub.data]);
 
   // Live-update when settings save discipline track
   useEffect(() => {
     let stop = false;
-    fetch("/api/portfolio/hubs")
-      .then((res) => res.json())
-      .then((body) => {
-        if (!stop && Array.isArray(body.hubs)) setPublicHubs(body.hubs);
-      })
-      // Live hubs are supplementary; a failed fetch just leaves the cached list.
-      .catch(() => undefined);
+    const pull = () => {
+      fetch("/api/portfolio/hubs")
+        .then((res) => res.json())
+        .then((body) => {
+          if (!stop && Array.isArray(body.hubs)) setPublicHubs(body.hubs);
+        })
+        .catch(() => undefined);
+    };
+    pull();
+    const timer = window.setInterval(pull, 5_000);
     return () => {
       stop = true;
+      window.clearInterval(timer);
     };
   }, [tick]);
 
@@ -117,47 +142,53 @@ export default function HubPage() {
       .slice(0, 40);
     const page = {
       slug: slug || "page",
-      title,
-      body,
+      title: title.slice(0, 80),
+      body: body.trim() || title.slice(0, 80),
       kind: "board" as const,
       linkUrl: mediaUrl,
       position: 0,
     };
     void (async () => {
       try {
-        publishHubItem({
+        const item = publishHubItem({
           topic: pubTopic,
           kind,
           title,
           body,
           mediaUrl,
         });
-        let saved = await hostedPost("/api/portfolio/hub/page", page);
-        if (saved.status === 404) {
+        if (!isTauri()) {
+          await saveSharedHub(item);
+          const handle = getCurrentHandle();
+          const linkUrl = mediaUrl.trim().startsWith("https://")
+            ? mediaUrl.trim()
+            : "";
           const door = await hostedPost("/api/portfolio/hub", {
+            handle,
             headline: title,
             kind: "blkspace",
           });
-          if (!door.ok) {
-            const err = await door.json().catch(() => ({}));
-            throw new Error(
-              err.error || "Create the hub door while signed in.",
-            );
+          if (door.ok) {
+            await hostedPost("/api/portfolio/hub/page", {
+              ...page,
+              handle,
+              linkUrl,
+            });
           }
-          saved = await hostedPost("/api/portfolio/hub/page", page);
+          await queryClient.invalidateQueries({ queryKey: ["yard", "hub"] });
         }
-        if (!saved.ok) {
-          const err = await saved.json().catch(() => ({}));
-          throw new Error(err.error || "The page stayed on this browser only.");
-        }
-        toast.success("Published to your public hub");
+        toast.success(
+          isTauri()
+            ? "Published to your public hub"
+            : "The hub item stays on the yard.",
+        );
         setTitle("");
         setBody("");
         setMediaUrl("");
         setShowPublish(false);
         setTick((n) => n + 1);
       } catch (e) {
-        toast.error(String(e));
+        toast.error(e instanceof Error ? e.message : String(e));
       }
     })();
   };
@@ -174,6 +205,12 @@ export default function HubPage() {
           <p className="text-sm text-muted-foreground">
             One shelf. Topics follow your {discipline.label} track.
           </p>
+          {!isTauri() && (
+            <p className="text-xs text-muted-foreground">
+              Every topic on this shelf stays on the yard. An https link
+              travels with the item. An uploaded file stays in this browser.
+            </p>
+          )}
           <div className="flex flex-wrap gap-2">
             <Button
               size="sm"
@@ -186,6 +223,11 @@ export default function HubPage() {
             <Link href="/hub/room">
               <Button size="sm" variant="outline">
                 Yard room
+              </Button>
+            </Link>
+            <Link href="/heritage">
+              <Button size="sm" variant="outline">
+                Heritage shelf
               </Button>
             </Link>
           </div>
@@ -325,6 +367,11 @@ export default function HubPage() {
                   <Badge variant="secondary" className="text-[10px] capitalize">
                     {item.kind}
                   </Badge>
+                  {item.sample && (
+                    <Badge variant="outline" className="text-[10px]">
+                      Sample
+                    </Badge>
+                  )}
                   <span className="text-[11px] text-muted-foreground">
                     @{item.authorHandle} · {item.yardId}
                   </span>

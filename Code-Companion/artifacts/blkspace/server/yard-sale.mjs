@@ -1,6 +1,7 @@
 /**
  * Shared Yard Sale handoff for the dev server when Turso is not configured.
- * Practice WeixBucks, one listing, one lock, and a delivery note in one JSON file.
+ * Practice WeixBucks pay for every item: a ready-now sale settles, a made-to-order
+ * sale locks until delivery, and a passed copy uses the same purse.
  */
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -10,7 +11,16 @@ import { HttpError } from "./http.mjs";
 const PURSE = 500;
 const MAX_LISTINGS = 200;
 const MAX_ESCROWS = 200;
+const MAX_COPIES = 400;
 const MAX_LEDGER = 2000;
+const READY_NOW = new Set([
+  "mix",
+  "logos-deck",
+  "theme",
+  "media",
+  "ticket",
+  "service",
+]);
 const YARD_RE = /^[a-z0-9-]{2,40}$/;
 const HANDLE_RE = /^[a-z0-9_-]{3,30}$/;
 const KEY_RE = /^[0-9a-f]{64}$/;
@@ -72,6 +82,20 @@ function splitFee(price) {
   return { platformFee, sellerNet: price - platformFee };
 }
 
+function fulfillmentOf(itemType, requested) {
+  if (requested === "instant") return "instant";
+  if (requested === "escrow") return "escrow";
+  return READY_NOW.has(itemType) ? "instant" : "escrow";
+}
+
+function assertWbPrice(body) {
+  const raw = body?.priceSymbol ?? body?.currency ?? body?.symbol ?? body?.book;
+  if (raw == null || String(raw).trim() === "") return;
+  const symbol = String(raw).trim().toUpperCase();
+  if (symbol === "WB" || symbol === "WEIXBUCKS") return;
+  throw new HttpError(400, "Listings are priced in WeixBucks.");
+}
+
 function rowId(value) {
   const id = Number(value);
   return Number.isSafeInteger(id) && id > 0 ? id : 0;
@@ -80,6 +104,7 @@ function rowId(value) {
 export function createYardSale({ file } = {}) {
   const listings = [];
   const escrows = [];
+  const copies = [];
   const ledger = [];
   const handles = new Map();
   let nextListingId = 1;
@@ -160,6 +185,28 @@ export function createYardSale({ file } = {}) {
           updatedAt: stamp(row.updatedAt),
         });
       }
+      for (const row of (Array.isArray(parsed.copies) ? parsed.copies : []).slice(0, MAX_COPIES)) {
+        const listingId = rowId(row?.listingId);
+        const holder = handleOfSafe(row?.holder);
+        const holderPubkey = String(row?.holderPubkey || "").trim().toLowerCase();
+        const yard = String(row?.yardId || "").trim().toLowerCase();
+        const ask = Number(row?.askWb);
+        const copyNumber = rowId(row?.copyNumber);
+        if (!listingId || !holder || !KEY_RE.test(holderPubkey) || !YARD_RE.test(yard)) continue;
+        if (!Number.isInteger(ask) || ask < 0 || ask > 100000) continue;
+        if (copies.some((item) => item.listingId === listingId && item.holder === holder)) continue;
+        copies.push({
+          listingId,
+          yardId: yard,
+          holder,
+          holderPubkey,
+          copyNumber: copyNumber || 1,
+          askWb: ask,
+          itemRef: String(row.itemRef || "").slice(0, 200),
+          title: requiredTextSafe(row.title, 120) || "Listing",
+          createdAt: stamp(row.createdAt),
+        });
+      }
       for (const row of (Array.isArray(parsed.ledger) ? parsed.ledger : []).slice(0, MAX_LEDGER)) {
         const id = rowId(row?.id);
         const handle = handleOfSafe(row?.handle);
@@ -200,6 +247,7 @@ export function createYardSale({ file } = {}) {
       JSON.stringify({
         listings: listings.slice(0, MAX_LISTINGS),
         escrows: escrows.slice(0, MAX_ESCROWS),
+        copies: copies.slice(0, MAX_COPIES),
         ledger: ledger.slice(0, MAX_LEDGER),
         handles: Object.fromEntries(handles),
         nextListingId,
@@ -229,7 +277,7 @@ export function createYardSale({ file } = {}) {
 
   function grantPurse(yard, handle) {
     const ref = `purse:${yard}:${handle}`;
-    if (ledger.some((row) => row.ref === ref)) return;
+    if (ledger.some((row) => row.ref === ref)) return false;
     pushLedger({
       yard,
       handle,
@@ -237,6 +285,7 @@ export function createYardSale({ file } = {}) {
       reason: "Practice purse",
       ref,
     });
+    return true;
   }
 
   function pushLedger(entry) {
@@ -304,6 +353,34 @@ export function createYardSale({ file } = {}) {
     };
   }
 
+  function mapPass(row) {
+    return {
+      listingId: row.listingId,
+      holder: row.holder,
+      copyNumber: row.copyNumber,
+      askWb: row.askWb,
+      itemRef: row.itemRef || "",
+      title: row.title,
+      yardId: row.yardId,
+    };
+  }
+
+  function recordCopy(listing, holder, holderKey) {
+    if (copies.some((row) => row.listingId === listing.id && row.holder === holder)) return;
+    if (copies.length >= MAX_COPIES) return;
+    copies.push({
+      listingId: listing.id,
+      yardId: listing.yardId,
+      holder,
+      holderPubkey: holderKey,
+      copyNumber: copies.filter((row) => row.listingId === listing.id).length + 1,
+      askWb: 0,
+      itemRef: listing.itemRef || "",
+      title: listing.title,
+      createdAt: new Date().toISOString(),
+    });
+  }
+
   load();
 
   return {
@@ -317,10 +394,15 @@ export function createYardSale({ file } = {}) {
         ok: true,
         storage: "yard",
         listings: open.map(mapListing),
-        passes: [],
+        passes: copies
+          .filter((row) => row.askWb > 0 && (!yard || row.yardId === yard))
+          .slice()
+          .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
+          .map(mapPass),
       };
     },
     create(body, pubkey) {
+      assertWbPrice(body);
       const yard = yardId(body?.yardId || body?.townTag || body?.town_tag);
       const title = requiredText(body?.title, "Title", 120);
       const description = String(body?.description || "")
@@ -332,7 +414,7 @@ export function createYardSale({ file } = {}) {
       const itemRef = optionalRef(body?.itemRef || body?.item_ref);
       const deliveryHint = optionalRef(body?.deliveryHint || body?.delivery_hint);
       const requested = String(body?.fulfillmentMode || body?.fulfillment_mode || "");
-      const fulfillmentMode = itemType === "mix" && requested === "instant" ? "instant" : "escrow";
+      const fulfillmentMode = fulfillmentOf(itemType, requested);
       const isNft = body?.isNft === true && itemType !== "mix";
       if (listings.length >= MAX_LISTINGS) {
         throw new HttpError(429, "The yard sale board is full.");
@@ -389,6 +471,7 @@ export function createYardSale({ file } = {}) {
           reason: `Yard Sale release: ${listing.title}`,
           ref: `sale-net:${listing.id}`,
         });
+        recordCopy(listing, who.handle, who.key);
         flush();
         return {
           ok: true,
@@ -491,6 +574,17 @@ export function createYardSale({ file } = {}) {
       });
       row.status = "released";
       row.updatedAt = new Date().toISOString();
+      const listing = listingById(row.listingId);
+      recordCopy(
+        listing || {
+          id: row.listingId,
+          yardId: row.yardId,
+          itemRef: "",
+          title: row.title,
+        },
+        row.buyerHandle,
+        row.buyerPubkey,
+      );
       flush();
       return {
         ok: true,
@@ -510,6 +604,112 @@ export function createYardSale({ file } = {}) {
     },
     balance(yard, handle) {
       return balanceOf(yardId(yard), handleOf(handle));
+    },
+    wb(pubkey, yardRaw, handleRaw) {
+      const yard = yardId(yardRaw);
+      const key = String(pubkey || "").trim().toLowerCase();
+      if (!KEY_RE.test(key)) {
+        throw new HttpError(401, "Sign in again to save posts or upload media.");
+      }
+      const handle = handleOf(handleRaw);
+      const owner = handles.get(handle);
+      if (owner && owner !== key) {
+        throw new HttpError(
+          409,
+          "This handle belongs to another account. Restore its backup or choose another handle.",
+        );
+      }
+      const locked = !owner;
+      if (locked) handles.set(handle, key);
+      const granted = grantPurse(yard, handle);
+      if (locked || granted) flush();
+      return {
+        ok: true,
+        storage: "yard",
+        yardId: yard,
+        handle,
+        balance: balanceOf(yard, handle),
+      };
+    },
+    copies(pubkey) {
+      const key = String(pubkey || "").trim().toLowerCase();
+      const mine = copies
+        .filter((row) => row.holderPubkey === key)
+        .slice()
+        .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+      return { ok: true, storage: "yard", copies: mine.map(mapPass) };
+    },
+    offerPass(body, pubkey) {
+      const price = priceOf(body?.price);
+      const listingId = rowId(body?.listingId || body?.id);
+      const who = actor(body, pubkey);
+      const copy = copies.find(
+        (row) => row.listingId === listingId && row.holder === who.handle && row.holderPubkey === who.key,
+      );
+      if (!copy) throw new HttpError(404, "You do not hold a copy to pass.");
+      copy.askWb = price;
+      flush();
+      return {
+        ok: true,
+        storage: "yard",
+        listingId,
+        askWb: price,
+        copyNumber: copy.copyNumber,
+        holderPaid: false,
+      };
+    },
+    buyPass(body, pubkey) {
+      const holder = handleOf(body?.holder);
+      const listingId = rowId(body?.listingId || body?.id);
+      const who = actor(body, pubkey);
+      if (holder === who.handle) throw new HttpError(400, "You already hold this copy.");
+      const copy = copies.find((row) => row.listingId === listingId && row.holder === holder && row.askWb > 0);
+      if (!copy) throw new HttpError(404, "That copy is not being passed.");
+      if (copies.some((row) => row.listingId === listingId && row.holder === who.handle)) {
+        throw new HttpError(400, "You already hold a copy of this edition.");
+      }
+      const listing = listingById(listingId);
+      if (!listing) throw new HttpError(404, "Listing not found.");
+      grantPurse(listing.yardId, who.handle);
+      if (balanceOf(listing.yardId, who.handle) < copy.askWb) {
+        throw new HttpError(400, "Not enough WeixBucks in this yard.");
+      }
+      const { platformFee, sellerNet } = splitFee(copy.askWb);
+      const amount = copy.askWb;
+      grantPurse(listing.yardId, listing.sellerHandle);
+      const stampId = nextLedgerId;
+      pushLedger({
+        yard: listing.yardId,
+        handle: who.handle,
+        amount: -amount,
+        reason: `Yard Sale pass: ${listing.title}`,
+        ref: `pass:${listingId}:${stampId}`,
+      });
+      pushLedger({
+        yard: listing.yardId,
+        handle: listing.sellerHandle,
+        amount: sellerNet,
+        reason: `Yard Sale release: ${listing.title}`,
+        ref: `pass-net:${listingId}:${stampId}`,
+      });
+      copy.holder = who.handle;
+      copy.holderPubkey = who.key;
+      copy.askWb = 0;
+      flush();
+      return {
+        ok: true,
+        storage: "yard",
+        listingId,
+        status: "released",
+        fulfillmentMode: "instant",
+        passed: true,
+        holderPaid: false,
+        amount,
+        platformFee,
+        sellerNet,
+        copyNumber: copy.copyNumber,
+        title: listing.title,
+      };
     },
   };
 }

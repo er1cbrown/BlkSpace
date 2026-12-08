@@ -490,7 +490,8 @@ export async function sharedYardWb(
   yardId: string,
   origin = "",
 ): Promise<number | null> {
-  const path = `/api/yards/wb?yard=${encodeURIComponent(yardId)}`;
+  const handle = getCurrentHandle();
+  const path = `/api/yards/wb?yard=${encodeURIComponent(yardId)}&handle=${encodeURIComponent(handle)}`;
   const urls = origin ? [`${origin}${path}`, path] : [path];
   for (const url of urls) {
     try {

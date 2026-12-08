@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  buyCopyPass,
   buyMarketplaceListing,
   createMarketplaceListing,
   escrowConfirmRelease,
   escrowMarkDelivered,
   listMarketplace,
+  offerCopyPass,
 } from "@/lib/marketplace-escrow";
 
 const hostedPost = vi.hoisted(() => vi.fn());
@@ -16,7 +18,7 @@ describe("yard sale handoff", () => {
   beforeEach(() => {
     localStorage.clear();
     hostedPost.mockReset();
-    hostedPost.mockResolvedValue(
+    hostedPost.mockImplementation(async () =>
       Response.json({ ok: true, id: 9, status: "funds_locked", sellerNet: 38 }),
     );
   });
@@ -58,6 +60,62 @@ describe("yard sale handoff", () => {
       4,
       "/api/yards/sale/release",
       expect.objectContaining({ escrowId: 3, handle: "ada" }),
+    );
+  });
+
+  it("posts every item type in practice WeixBucks", async () => {
+    localStorage.setItem("blkspace_handle", "ada");
+    const types = [
+      ["mix", "instant"],
+      ["logos-deck", "instant"],
+      ["theme", "instant"],
+      ["media", "instant"],
+      ["ticket", "instant"],
+      ["service", "instant"],
+      ["art", "escrow"],
+      ["mockup", "escrow"],
+      ["blueprint", "escrow"],
+      ["merch-digital", "escrow"],
+      ["fashion", "escrow"],
+    ] as const;
+    for (const [itemType, fulfillmentMode] of types) {
+      await createMarketplaceListing({
+        itemType,
+        itemRef: `${itemType}:1`,
+        price: 4,
+        title: itemType,
+        description: null,
+        isNft: false,
+        townTag: "tsu",
+        fulfillmentMode,
+      });
+    }
+    await offerCopyPass(3, 8);
+    await buyCopyPass(3, "beau");
+    expect(hostedPost).toHaveBeenCalledWith(
+      "/api/yards/sale",
+      expect.objectContaining({
+        handle: "ada",
+        itemType: "theme",
+        fulfillmentMode: "instant",
+        price: 4,
+      }),
+    );
+    expect(hostedPost).toHaveBeenCalledWith(
+      "/api/yards/sale",
+      expect.objectContaining({
+        handle: "ada",
+        itemType: "fashion",
+        fulfillmentMode: "escrow",
+      }),
+    );
+    expect(hostedPost).toHaveBeenCalledWith(
+      "/api/yards/sale/pass",
+      expect.objectContaining({ listingId: 3, price: 8, handle: "ada" }),
+    );
+    expect(hostedPost).toHaveBeenCalledWith(
+      "/api/yards/sale/pass/buy",
+      expect.objectContaining({ listingId: 3, holder: "beau", handle: "ada" }),
     );
   });
 

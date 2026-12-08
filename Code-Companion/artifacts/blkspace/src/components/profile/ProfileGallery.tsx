@@ -7,12 +7,14 @@ import { ImageIcon } from "lucide-react";
 interface Props {
   aesthetic: MyYardAesthetic;
   emptyHint?: string;
+  /** HTTPS photo links stored on the yard. Picture files stay in the browser. */
+  links?: string[];
 }
 
 /**
  * Featured photo strip on public MyYard — multimedia first impression.
  */
-export function ProfileGallery({ aesthetic, emptyHint }: Props) {
+export function ProfileGallery({ aesthetic, emptyHint, links = [] }: Props) {
   const [srcs, setSrcs] = useState<Record<string, string>>({});
 
   useEffect(() => {
@@ -43,14 +45,21 @@ export function ProfileGallery({ aesthetic, emptyHint }: Props) {
     };
   }, [aesthetic.galleryHashes, aesthetic.galleryDataUrls]);
 
-  if (!aesthetic.showGallery) return null;
-
-  const keys =
-    aesthetic.galleryHashes.length > 0
+  const keys = aesthetic.showGallery
+    ? aesthetic.galleryHashes.length > 0
       ? aesthetic.galleryHashes
-      : Object.keys(aesthetic.galleryDataUrls);
+      : Object.keys(aesthetic.galleryDataUrls)
+    : [];
+  const remote = links.filter(
+    (url) =>
+      url.startsWith("https://") &&
+      !keys.includes(url) &&
+      !Object.values(aesthetic.galleryDataUrls).includes(url),
+  );
 
-  if (keys.length === 0) {
+  if (!aesthetic.showGallery && remote.length === 0) return null;
+
+  if (keys.length === 0 && remote.length === 0) {
     if (!emptyHint) return null;
     return (
       <div className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground mb-6">
@@ -87,7 +96,28 @@ export function ProfileGallery({ aesthetic, emptyHint }: Props) {
             </div>
           );
         })}
+        {remote.map((url) => (
+          <a
+            key={url}
+            href={url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="aspect-square rounded-xl overflow-hidden border bg-muted/40"
+          >
+            <img
+              src={url}
+              alt=""
+              className="w-full h-full object-cover"
+              loading="lazy"
+            />
+          </a>
+        ))}
       </div>
+      {remote.length > 0 ? (
+        <p className="text-[10px] text-muted-foreground mt-2">
+          The photo link stays on the yard. A second laptop still needs Turso.
+        </p>
+      ) : null}
     </div>
   );
 }

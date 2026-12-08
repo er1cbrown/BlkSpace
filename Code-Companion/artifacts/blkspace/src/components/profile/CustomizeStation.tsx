@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   Card,
   CardContent,
@@ -53,6 +54,9 @@ import {
   loadWebProfileTape,
 } from "@/lib/profile-music-web";
 import { uploadAudioFile } from "@/lib/upload-audio";
+import { saveSharedSongName } from "@/lib/yard-song";
+import { httpsMediaLink, saveSharedLinks } from "@/lib/yard-links";
+import { useYardLinks } from "@/hooks/use-app-data";
 import { uploadImageFile } from "@/lib/upload-image";
 import { toast } from "sonner";
 import { MyYardLazyVimGuide } from "@/components/profile/MyYardLazyVimGuide";
@@ -130,6 +134,12 @@ export function CustomizeStation({
   );
   const [section, setSection] = useState("look");
   const [uploadingSong, setUploadingSong] = useState(false);
+  const [photoLink, setPhotoLink] = useState("");
+  const [audioLink, setAudioLink] = useState("");
+  const [savingLink, setSavingLink] = useState(false);
+  const queryClient = useQueryClient();
+  const pageHandle = getCurrentHandle();
+  const { data: sharedLinks = null } = useYardLinks(pageHandle);
 
   const draftLayout: MyYardLayout = useMemo(
     () =>
@@ -180,11 +190,19 @@ export function CustomizeStation({
         return;
       }
       setTape(next.map((track) => track.id));
-      toast.success(
-        next.length > 1
-          ? `Uploaded. The tape has ${next.length} tracks. Save MyYard.`
-          : "Uploaded. Save MyYard to keep this song on the page.",
-      );
+      const named = next[next.length - 1]?.trackName || "";
+      try {
+        await saveSharedSongName(handle, named);
+        void queryClient.invalidateQueries({ queryKey: ["yard", "song", handle] });
+        toast.success("The song name stays on the yard.");
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "";
+        if (message.includes("Sign in again")) {
+          toast.success("Song saved in this browser");
+        } else {
+          toast.error(message || "Could not save that to the yard.");
+        }
+      }
     } catch (err) {
       toast.error(
         err instanceof Error ? err.message : "That song did not upload.",
@@ -245,6 +263,87 @@ export function CustomizeStation({
       toast.error(
         err instanceof Error ? err.message : "That photo did not upload.",
       );
+    }
+  };
+
+  const rememberLinks = () => {
+    void queryClient.invalidateQueries({
+      queryKey: ["yard", "links", pageHandle],
+    });
+  };
+
+  const addPhotoLink = async () => {
+    if (!hasWebKey()) {
+      toast.error("Sign in to add a photo link.");
+      return;
+    }
+    const link = httpsMediaLink(photoLink);
+    if (!link) {
+      toast.error("Use an https link. A data URL stays in this browser.");
+      return;
+    }
+    const photos = sharedLinks?.photos || [];
+    if (photos.includes(link)) {
+      toast.error("That link is already on the yard.");
+      return;
+    }
+    if (photos.length >= 8) {
+      toast.error("The gallery holds 8 photos.");
+      return;
+    }
+    setSavingLink(true);
+    try {
+      await saveSharedLinks(pageHandle, { photos: [...photos, link] });
+      setPhotoLink("");
+      rememberLinks();
+      toast.success("The photo link stays on the yard.");
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Could not save that to the yard.",
+      );
+    } finally {
+      setSavingLink(false);
+    }
+  };
+
+  const removePhotoLink = async (link: string) => {
+    setSavingLink(true);
+    try {
+      await saveSharedLinks(pageHandle, {
+        photos: (sharedLinks?.photos || []).filter((url) => url !== link),
+      });
+      rememberLinks();
+      toast.success("The photo link stays on the yard.");
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Could not save that to the yard.",
+      );
+    } finally {
+      setSavingLink(false);
+    }
+  };
+
+  const saveAudioLink = async (next: string) => {
+    if (!hasWebKey()) {
+      toast.error("Sign in to add a song link.");
+      return;
+    }
+    if (next.trim() && !httpsMediaLink(next)) {
+      toast.error("Use an https link. A data URL stays in this browser.");
+      return;
+    }
+    setSavingLink(true);
+    try {
+      await saveSharedLinks(pageHandle, { audioUrl: next });
+      setAudioLink("");
+      rememberLinks();
+      toast.success("The song link stays on the yard.");
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Could not save that to the yard.",
+      );
+    } finally {
+      setSavingLink(false);
     }
   };
 
@@ -560,6 +659,56 @@ export function CustomizeStation({
               }}
             />
           </div>
+          {!isTauri() && (
+            <div className="space-y-2">
+              <Label htmlFor="photo-link">HTTPS photo link</Label>
+              <div className="flex gap-2">
+                <Input
+                  id="photo-link"
+                  value={photoLink}
+                  placeholder="https:// link to a photo"
+                  onChange={(e) => setPhotoLink(e.target.value)}
+                />
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={savingLink}
+                  onClick={() => void addPhotoLink()}
+                >
+                  Add
+                </Button>
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                The picture file stays in this browser. Only an https link
+                travels. A second laptop still needs Turso.
+              </p>
+              {(sharedLinks?.photos?.length ?? 0) > 0 && (
+                <div className="grid grid-cols-4 gap-2">
+                  {sharedLinks?.photos.map((url) => (
+                    <div
+                      key={url}
+                      className="relative aspect-square rounded-lg border overflow-hidden bg-muted"
+                    >
+                      <a href={url} target="_blank" rel="noopener noreferrer">
+                        <img
+                          src={url}
+                          alt=""
+                          className="w-full h-full object-cover"
+                        />
+                      </a>
+                      <button
+                        type="button"
+                        className="absolute top-0.5 right-0.5 bg-black/60 text-white text-[10px] px-1 rounded"
+                        onClick={() => void removePhotoLink(url)}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
           {imageBlobs.length > 0 && (
             <div>
               <Label className="text-xs">From your uploads</Label>
@@ -663,6 +812,47 @@ export function CustomizeStation({
                 The file is uploaded to this yard. Max {MAX_WEB_TAPE} tracks on
                 the page. Save MyYard after it uploads.
               </p>
+              <Label htmlFor="audio-link">HTTPS audio link</Label>
+              <div className="flex gap-2">
+                <Input
+                  id="audio-link"
+                  value={audioLink}
+                  placeholder="https:// link to an audio file"
+                  onChange={(e) => setAudioLink(e.target.value)}
+                />
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={savingLink}
+                  onClick={() => void saveAudioLink(audioLink)}
+                >
+                  Save
+                </Button>
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                The audio file stays in this browser. Only an https link
+                travels. A second laptop still needs Turso.
+              </p>
+              {sharedLinks?.audioUrl ? (
+                <div className="rounded-xl border p-3 space-y-2">
+                  <p className="text-xs font-medium">
+                    {sharedLinks.trackName || "Song link"}
+                  </p>
+                  <audio
+                    controls
+                    src={sharedLinks.audioUrl}
+                    className="w-full"
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => void saveAudioLink("")}
+                  >
+                    Clear the song link
+                  </Button>
+                </div>
+              ) : null}
             </div>
           )}
           {audioBlobs.length === 0 && isTauri() ? (
@@ -763,7 +953,17 @@ export function CustomizeStation({
                 variant="ghost"
                 onClick={() => {
                   setTape([]);
-                  if (!isTauri()) clearWebProfileMusic(getCurrentHandle());
+                  if (!isTauri()) {
+                    const handle = getCurrentHandle();
+                    clearWebProfileMusic(handle);
+                    void saveSharedSongName(handle, "")
+                      .then(() =>
+                        queryClient.invalidateQueries({
+                          queryKey: ["yard", "song", handle],
+                        }),
+                      )
+                      .catch(() => {});
+                  }
                 }}
               >
                 Clear {hasPlaylist ? "tape" : "song"}

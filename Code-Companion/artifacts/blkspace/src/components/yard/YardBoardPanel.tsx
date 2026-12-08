@@ -39,11 +39,16 @@ export function YardBoardPanel({
 
   useEffect(() => {
     let cancel = false;
-    void syncYardBoard(yardId).then(() => {
-      if (!cancel) setTick((n) => n + 1);
-    });
+    const run = () => {
+      void syncYardBoard(yardId).then(() => {
+        if (!cancel) setTick((n) => n + 1);
+      });
+    };
+    run();
+    const timer = window.setInterval(run, 5_000);
     return () => {
       cancel = true;
+      window.clearInterval(timer);
     };
   }, [yardId]);
 
@@ -158,10 +163,9 @@ export function YardBoardPanel({
       <div className="space-y-1">
         <h2 className="text-lg font-semibold">{yardName} board</h2>
         <p className="text-sm text-muted-foreground max-w-2xl">
-          Pin a photo, a fit, a flyer, or a link. Boards are collections on this
-          yard, and the shared yard desk shows them on the next phone. Save a
-          pin onto another board when you want it in a second place. The hub
-          keeps a copy under Culture.
+          Pin a photo, a fit, a flyer, or a link. Pins on this yard stay on the
+          yard. An image link travels with the pin. An uploaded photo stays in
+          this browser.
         </p>
       </div>
 
