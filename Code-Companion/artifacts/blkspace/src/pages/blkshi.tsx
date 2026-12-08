@@ -138,8 +138,9 @@ export default function BlkshiPage() {
                     BKSPC (Solana): {bk.isMintConfigured ? `mint ${bk.mint}` : "mint not configured"}.
                     {bk.isMintConfigured
                       ? ` Settlement rule: ${bk.ratio.toLocaleString()} WB = 1 BKSPC by explicit withdrawal.`
-                      : " WB→BKSPC settlement/cash-out is closed until a funded mint is wired."}
+                      : " WB→BKSPC settlement/cash-out remains gated until a funded mint is wired."}
                     {status?.bkspc?.reachable ? ` RPC: reachable (${status.bkspc.cluster ?? bk.cluster}).` : " RPC: not reachable."}
+                    {` Real-money execution: ${status?.bkspc?.executionLive ? "live" : "not wired"}.`}
                   </p>
                   <p>
                     {bi9.name} ({bi9.symbol}, {bi9.chain} ERC-20): {bi9.deployed ? "deployed" : "not deployed"}
