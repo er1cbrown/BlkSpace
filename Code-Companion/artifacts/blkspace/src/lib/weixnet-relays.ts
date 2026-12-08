@@ -7,9 +7,9 @@
 export const WEIXNET_RELAYS = [
   "wss://nos.lol",
   "wss://relay.snort.social",
-  "wss://relay.damus.io",
+  "wss://relay.primal.net",
   "wss://nostr.wine",
-  "wss://relay.nostr.band",
+  "wss://purplepag.es",
 ] as const;
 
 export interface RelayProbe {

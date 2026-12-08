@@ -3462,7 +3462,7 @@ fn e2e_prepare_profile_relay_fixture(state: State<AppState>) -> Result<serde_jso
       .map_err(|e| e.to_string())?;
 
     let tags = serde_json::json!([
-      ["r", "wss://relay.damus.io"],
+      ["r", "wss://relay.snort.social"],
       ["r", "wss://nos.lol", "read"]
     ]);
     let now = chrono::Utc::now().timestamp();

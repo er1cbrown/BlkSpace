@@ -1263,7 +1263,7 @@ mod tests {
     );
 
     let relays = db.get_relay_list_from_tags(&jane.pubkey);
-    assert!(relays.iter().any(|u| u.contains("relay.damus.io")));
+    assert!(relays.iter().any(|u| u.contains("relay.snort.social")));
     assert!(relays.iter().any(|u| u.contains("nos.lol")));
   }
 

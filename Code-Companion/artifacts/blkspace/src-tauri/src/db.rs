@@ -1991,7 +1991,7 @@ impl Database {
     }
 
     let jane_pubkey = DEMO_PUBKEYS[1].1;
-    let tags = r#"[["r","wss://relay.damus.io"],["r","wss://nos.lol","read"]]"#;
+    let tags = r#"[["r","wss://relay.snort.social"],["r","wss://nos.lol","read"]]"#;
     let now = chrono::Utc::now().timestamp();
     conn.execute(
       "INSERT OR IGNORE INTO relay_events (event_id, relay_url, kind, pubkey, content, tags, created_at_unix) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",

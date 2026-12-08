@@ -4,15 +4,14 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 
 pub const DEFAULT_RELAYS: &[&str] = &[
-    // First hop is the one Tier 0 keeps. On 2026-10-07 from the Yard laptop,
-    // nos.lol and relay.snort.social completed a Nostr websocket and a kind-1
-    // round trip. relay.damus.io and nostr.wine opened TCP and then failed the
-    // websocket. relay.nostr.band timed out, so it stays last.
+    // First hop is the one Tier 0 keeps. Updated 2026-12-07 after live probe:
+    // nos.lol, relay.snort.social, relay.primal.net, nostr.wine, purplepag.es
+    // answered REQ/EOSE/EVENT; relay.damus.io and relay.nostr.band were down.
     "wss://nos.lol",
     "wss://relay.snort.social",
-    "wss://relay.damus.io",
+    "wss://relay.primal.net",
     "wss://nostr.wine",
-    "wss://relay.nostr.band",
+    "wss://purplepag.es",
 ];
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
