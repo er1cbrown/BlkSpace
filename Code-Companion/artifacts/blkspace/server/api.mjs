@@ -11,6 +11,7 @@ import { createYards } from "./yards.mjs";
 import { createYardDesk } from "./yard-desk.mjs";
 import { createYardLive } from "./yard-live.mjs";
 import { createYardHotel, defaultYardHotelFile } from "./yard-hotel.mjs";
+import { createYardRemote, withYardDoc } from "./yard-remote.mjs";
 import { createYardFeed, defaultYardFeedFile } from "./yard-feed.mjs";
 import { createYardConnect, defaultYardConnectFile } from "./yard-connect.mjs";
 import { createYardSale, defaultYardSaleFile } from "./yard-sale.mjs";
@@ -287,6 +288,9 @@ export function createApiHandler(env, { origins, development = false } = {}) {
   const yardCash = createYardCash({
     file: env.YARD_CASH_FILE || defaultYardCashFile(),
   });
+  const remote = createYardRemote(env);
+  const pageDoc = (kind, factory, fallback, run) =>
+    withYardDoc(remote, kind, factory, fallback, run);
   async function connectOrYard(read, yard) {
     try {
       return await read();
@@ -629,11 +633,23 @@ export function createApiHandler(env, { origins, development = false } = {}) {
         });
       }
       if (req.method === "GET" && path === "/api/yards/hotel") {
-        return json(res, 200, hotel.snapshot(url.searchParams.get("yard") || "tsu"));
+        return json(
+          res,
+          200,
+          await pageDoc("hotel", createYardHotel, hotel, (store) =>
+            store.snapshot(url.searchParams.get("yard") || "tsu"),
+          ),
+        );
       }
       if (req.method === "POST" && path === "/api/yards/hotel") {
         const parsed = await readJson(req, 8 * 1024);
-        return json(res, 200, hotel.step(parsed.body));
+        return json(
+          res,
+          200,
+          await pageDoc("hotel", createYardHotel, hotel, (store) =>
+            store.step(parsed.body),
+          ),
+        );
       }
       if (req.method === "GET" && path === "/api/yards/rooms") {
         return json(
@@ -865,25 +881,61 @@ export function createApiHandler(env, { origins, development = false } = {}) {
         );
       }
       if (req.method === "GET" && path === "/api/yards/look") {
-        return json(res, 200, yardLook.get(url.searchParams.get("handle") || ""));
+        return json(
+          res,
+          200,
+          await pageDoc("look", createYardLook, yardLook, (store) =>
+            store.get(url.searchParams.get("handle") || ""),
+          ),
+        );
       }
       if (req.method === "GET" && path === "/api/yards/wall") {
-        return json(res, 200, yardWall.list(url.searchParams.get("handle") || ""));
+        return json(
+          res,
+          200,
+          await pageDoc("wall", createYardWall, yardWall, (store) =>
+            store.list(url.searchParams.get("handle") || ""),
+          ),
+        );
       }
       if (req.method === "GET" && path === "/api/yards/song") {
-        return json(res, 200, yardSong.get(url.searchParams.get("handle") || ""));
+        return json(
+          res,
+          200,
+          await pageDoc("song", createYardSong, yardSong, (store) =>
+            store.get(url.searchParams.get("handle") || ""),
+          ),
+        );
       }
       if (req.method === "GET" && path === "/api/yards/links") {
-        return json(res, 200, yardLinks.get(url.searchParams.get("handle") || ""));
+        return json(
+          res,
+          200,
+          await pageDoc("links", createYardLinks, yardLinks, (store) =>
+            store.get(url.searchParams.get("handle") || ""),
+          ),
+        );
       }
       if (req.method === "GET" && path === "/api/yards/friends") {
-        return json(res, 200, yardFriends.get(url.searchParams.get("handle") || ""));
+        return json(
+          res,
+          200,
+          await pageDoc("friends", createYardFriends, yardFriends, (store) =>
+            store.get(url.searchParams.get("handle") || ""),
+          ),
+        );
       }
       if (req.method === "GET" && path === "/api/yards/lesson") {
         return json(res, 200, yardLesson.list());
       }
       if (req.method === "GET" && path === "/api/yards/pro") {
-        return json(res, 200, yardPro.get(url.searchParams.get("handle") || ""));
+        return json(
+          res,
+          200,
+          await pageDoc("pro", createYardPro, yardPro, (store) =>
+            store.get(url.searchParams.get("handle") || ""),
+          ),
+        );
       }
       if (req.method === "GET" && path === "/api/yards/hub") {
         return json(res, 200, yardHub.items(url.searchParams.get("topic") || ""));
@@ -1336,25 +1388,61 @@ export function createApiHandler(env, { origins, development = false } = {}) {
         return json(res, 200, yardChannel.post(body, pubkey));
       }
       if (path === "/api/yards/look") {
-        return json(res, 200, yardLook.save(body, pubkey));
+        return json(
+          res,
+          200,
+          await pageDoc("look", createYardLook, yardLook, (store) =>
+            store.save(body, pubkey),
+          ),
+        );
       }
       if (path === "/api/yards/wall") {
-        return json(res, 200, yardWall.write(body, pubkey));
+        return json(
+          res,
+          200,
+          await pageDoc("wall", createYardWall, yardWall, (store) =>
+            store.write(body, pubkey),
+          ),
+        );
       }
       if (path === "/api/yards/song") {
-        return json(res, 200, yardSong.save(body, pubkey));
+        return json(
+          res,
+          200,
+          await pageDoc("song", createYardSong, yardSong, (store) =>
+            store.save(body, pubkey),
+          ),
+        );
       }
       if (path === "/api/yards/links") {
-        return json(res, 200, yardLinks.save(body, pubkey));
+        return json(
+          res,
+          200,
+          await pageDoc("links", createYardLinks, yardLinks, (store) =>
+            store.save(body, pubkey),
+          ),
+        );
       }
       if (path === "/api/yards/friends") {
-        return json(res, 200, yardFriends.save(body, pubkey));
+        return json(
+          res,
+          200,
+          await pageDoc("friends", createYardFriends, yardFriends, (store) =>
+            store.save(body, pubkey),
+          ),
+        );
       }
       if (path === "/api/yards/lesson") {
         return json(res, 200, yardLesson.save(body, pubkey));
       }
       if (path === "/api/yards/pro") {
-        return json(res, 200, yardPro.save(body, pubkey));
+        return json(
+          res,
+          200,
+          await pageDoc("pro", createYardPro, yardPro, (store) =>
+            store.save(body, pubkey),
+          ),
+        );
       }
       if (path === "/api/yards/hub") {
         return json(res, 200, yardHub.saveItem(body, pubkey));
