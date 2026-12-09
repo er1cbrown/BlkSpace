@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>How to boot BlkSpace</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1a1a1a;
+      --paper: #fffdf7;
+      --yellow: #ffe56a;
+      --green: #d8f5d0;
+      --green-ink: #146c2e;
+      --red: #ffd6d6;
+      --red-ink: #9b1c1c;
+      --blue: #e7f0ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 1.35rem;
+      line-height: 1.45;
+    }
+    main {
+      max-width: 46rem;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 4rem;
+    }
+    h1 {
+      font-size: 3rem;
+      line-height: 1.05;
+      margin: 0 0 0.4rem;
+    }
+    h2 { font-size: 2rem; margin: 2rem 0 0.6rem; }
+    p { margin: 0.4rem 0; }
+    .grownup {
+      background: var(--blue);
+      border-radius: 1rem;
+      padding: 0.9rem 1rem;
+      font-size: 1rem;
+    }
+    .step {
+      display: grid;
+      grid-template-columns: 4.2rem 1fr;
+      gap: 0.8rem;
+      background: white;
+      border: 3px solid #111;
+      border-radius: 1.2rem;
+      padding: 1rem;
+      margin: 1rem 0;
+    }
+    .num {
+      width: 4.2rem;
+      height: 4.2rem;
+      border-radius: 50%;
+      background: var(--yellow);
+      border: 3px solid #111;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      font-weight: 800;
+    }
+    .ok {
+      background: var(--green);
+      border-radius: 1.2rem;
+      padding: 1rem 1.1rem;
+      border: 3px solid var(--green-ink);
+    }
+    .ok strong { color: var(--green-ink); }
+    .stop {
+      background: var(--red);
+      border-radius: 1.2rem;
+      padding: 1rem 1.1rem;
+      border: 3px solid var(--red-ink);
+    }
+    .stop strong { color: var(--red-ink); }
+    .big-words {
+      font-size: 2.2rem;
+      font-weight: 800;
+      background: var(--yellow);
+      display: inline-block;
+      padding: 0.2rem 0.55rem;
+      border-radius: 0.5rem;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      font-size: 1.15rem;
+    }
+    th, td {
+      border: 2px solid #111;
+      padding: 0.7rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: var(--yellow); }
+    .icon {
+      font-weight: 800;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <p class="grownup">
+      Grown-up note. This page is for this computer. The yard is already on the Desktop.
+      The child double-clicks <span class="icon">Boot BlkSpace</span>.
+      They do not type. They do not open the folder named BlkSpace.
+      The button starts the yard at <span class="icon">http://127.0.0.1:24442/</span> and opens the browser.
+      The black window titled <span class="icon">LEAVE THIS OPEN</span> is the yard. Closing it turns the yard off.
+    </p>
+
+    <h1>How to boot BlkSpace</h1>
+    <p>Boot means turn it on. You only click. You do not type.</p>
+
+    <h2>Do these steps in order</h2>
+
+    <article class="step">
+      <div class="num">1</div>
+      <div>
+        <p><strong>Go to the desktop.</strong></p>
+        <p>The desktop is the screen full of pictures.</p>
+        <p>If you do not see pictures, move the mouse to the bottom-right corner and click one time.</p>
+        <p>You should see two pictures next to each other:</p>
+        <p class="icon">Boot BlkSpace</p>
+        <p class="icon">How to boot BlkSpace</p>
+      </div>
+    </article>
+
+    <article class="step">
+      <div class="num">2</div>
+      <div>
+        <p><strong>Find Boot BlkSpace.</strong></p>
+        <p>It is a picture of a page, with a little arrow in the corner.</p>
+        <p>Do not open the yellow folder that is also named BlkSpace. A folder looks like a folder. That folder is the wrong one.</p>
+      </div>
+    </article>
+
+    <article class="step">
+      <div class="num">3</div>
+      <div>
+        <p><strong>Click Boot BlkSpace two times, fast.</strong></p>
+        <p>That is a double-click.</p>
+        <p>One click only lights the picture up. Two fast clicks open it.</p>
+      </div>
+    </article>
+
+    <article class="step">
+      <div class="num">4</div>
+      <div>
+        <p><strong>Read the box. Then click OK.</strong></p>
+        <p>If the box says <span class="icon">You did it</span>, you are almost done. Go to step 6.</p>
+        <p>If the box says <span class="icon">already on</span>, you are almost done. Go to step 6.</p>
+        <p>If a Windows box says it protected your PC, click <span class="icon">More info</span>, then click <span class="icon">Run anyway</span>.</p>
+      </div>
+    </article>
+
+    <article class="step">
+      <div class="num">5</div>
+      <div>
+        <p><strong>Wait.</strong></p>
+        <p>A black window may open. The top of that window says <span class="icon">LEAVE THIS OPEN</span>.</p>
+        <p>Do not click the X on that window.</p>
+        <p>A web page opens by itself. If it is slow, count to 30.</p>
+        <p>If the black window says <span class="icon">FIRST TIME</span>, wait longer. It can take a few minutes. Still do not click the X.</p>
+      </div>
+    </article>
+
+    <article class="step">
+      <div class="num">6</div>
+      <div>
+        <p><strong>Check the page.</strong></p>
+        <p>You did it when the big words say:</p>
+        <p><span class="big-words">A page for your campus</span></p>
+        <p>The tab at the top of the browser starts with <span class="icon">BKSPC</span>.</p>
+      </div>
+    </article>
+
+    <div class="ok">
+      <p><strong>You booted BlkSpace.</strong></p>
+      <p>Leave the black window open while you use the yard.</p>
+      <p>You may click the big button that says <span class="icon">Browse the yard</span>.</p>
+    </div>
+
+    <h2>Turn it off</h2>
+    <p>When you are finished, click the X on the black window that says <span class="icon">LEAVE THIS OPEN</span>.</p>
+    <p>The web page can stay open. It stops working after that window closes. That is normal.</p>
+    <p>To turn the yard on again, double-click <span class="icon">Boot BlkSpace</span> one more time.</p>
+
+    <h2>If it does not work</h2>
+    <div class="stop">
+      <p><strong>Stop. Call a grown-up.</strong></p>
+      <p>Point at the screen. Do not close the black window. Do not click around.</p>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>What you see</th>
+          <th>What to do</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>The box says Bun is not on this computer.</td>
+          <td>A grown-up installs Bun. Then you double-click Boot BlkSpace again.</td>
+        </tr>
+        <tr>
+          <td>The window says FIRST TIME.</td>
+          <td>Wait. Do not close the window.</td>
+        </tr>
+        <tr>
+          <td>The box says the yard did not turn on.</td>
+          <td>Show the black window to a grown-up.</td>
+        </tr>
+        <tr>
+          <td>The page says it cannot connect, or the page is blank.</td>
+          <td>The black window was closed. Double-click Boot BlkSpace again. Leave the new black window open.</td>
+        </tr>
+        <tr>
+          <td>You opened a folder full of files.</td>
+          <td>That was the yellow folder. Close it. Go back to the desktop and double-click the page picture named Boot BlkSpace.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>Three words</h2>
+    <p><strong>Boot</strong> means turn it on.</p>
+    <p><strong>Yard</strong> means the BlkSpace page.</p>
+    <p><strong>BKSPC</strong> is the name on the browser tab when the yard is on.</p>
+  </main>
+</body>
+</html>
