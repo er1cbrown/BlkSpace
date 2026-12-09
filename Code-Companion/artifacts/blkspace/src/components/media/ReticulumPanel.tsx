@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+﻿import { useCallback, useEffect, useState } from "react";
 import {
   Card,
   CardContent,
@@ -30,7 +30,7 @@ function sizeLine(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-/** Optional RNS (Route B). Bundled native rnsd — never a Python sidecar. */
+/** Optional RNS (Route B). Bundled native rnsd â€” never a Python sidecar. */
 export function ReticulumPanel() {
   const [status, setStatus] = useState<ReticulumStatus | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -46,24 +46,43 @@ export function ReticulumPanel() {
   const [nnNote, setNnNote] = useState("");
   const [nnBusy, setNnBusy] = useState(false);
 
-  const load = useCallback(async () => {
-    setErr(null);
-    setNnErr(null);
+  const load = useCallback(async (quiet = false) => {
+    if (!quiet) {
+      setErr(null);
+      setNnErr(null);
+    }
     try {
       setStatus(await getReticulumStatus());
     } catch (e) {
-      setErr(String(e));
+      if (!quiet) setErr(String(e));
     }
     try {
       setNn(await getNomadnetStatus());
     } catch (e) {
-      setNnErr(String(e));
+      if (!quiet) setNnErr(String(e));
     }
   }, []);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (!nn?.receiving) return;
+    const id = window.setInterval(() => {
+      void load(true);
+    }, 5000);
+    return () => window.clearInterval(id);
+  }, [nn?.receiving, load]);
+
+  async function copyText(value: string, label: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setNnNote(`${label} copied.`);
+    } catch {
+      setNnNote(`Could not copy ${label.toLowerCase()}.`);
+    }
+  }
 
   async function send() {
     setBusy(true);
@@ -132,7 +151,7 @@ export function ReticulumPanel() {
       <CardHeader className="pb-2">
         <CardTitle className="text-base flex items-center gap-2">
           <Radio className="w-4 h-4 text-cyan-500" />
-          Reticulum · Route B
+          Reticulum Â· Route B
         </CardTitle>
         <CardDescription>
           Optional hard-path mesh via bundled native rns/rnsd. Not required for
@@ -153,7 +172,7 @@ export function ReticulumPanel() {
             (status?.available
               ? "Native rnsd binary detected; live drain/receive transport is not wired yet."
               : status?.detail) ||
-            "Probing RNS bridge…"}
+            "Probing RNS bridgeâ€¦"}
         </p>
         {status?.rnsd && (
           <p className="font-mono text-[11px] text-muted-foreground break-all">
@@ -191,7 +210,7 @@ export function ReticulumPanel() {
           />
         </label>
         <Button type="button" size="sm" disabled={busy} onClick={() => void send()}>
-          {busy ? "Sending…" : "Send on this Wi-Fi"}
+          {busy ? "Sendingâ€¦" : "Send on this Wi-Fi"}
         </Button>
         {note ? <p className="text-[11px] text-muted-foreground">{note}</p> : null}
         <ul className="text-[11px] text-muted-foreground space-y-0.5">
@@ -207,37 +226,37 @@ export function ReticulumPanel() {
         <div className="border-t pt-3 space-y-3">
           <div className="flex items-center gap-2">
             <Download className="w-4 h-4 text-emerald-500" />
-            <span className="text-sm font-medium">NomadNet · project files</span>
+            <span className="text-sm font-medium">NomadNet - project files</span>
             <Badge variant={nn?.receiving ? "default" : "outline"}>
               {nn?.receiving ? "receiving" : nn?.available ? "ready" : "off"}
             </Badge>
+            {nn?.receiving ? <span className="text-[11px] text-muted-foreground">auto-refreshing</span> : null}
           </div>
           <p className="text-[11px] text-muted-foreground">
-            Opt-in: {String(NOMADNET_POLICY.optIn)}. Identity{" "}
-            {NOMADNET_POLICY.identity}. {NOMADNET_POLICY.serves}. Files land in{" "}
-            <span className="font-mono">{nn?.inbox || "…"}</span>.
+            Opt-in: {String(NOMADNET_POLICY.optIn)}. Identity {NOMADNET_POLICY.identity}. {NOMADNET_POLICY.serves}. Files land in {" "}
+            <span className="font-mono">{nn?.inbox || "..."}</span>.
           </p>
           <p className="text-muted-foreground">
-            {nnErr || nn?.detail || "Probing the NomadNet lane…"}
+            {nnErr || nn?.detail || "Probing the NomadNet lane..."}
           </p>
           {nn?.address ? (
-            <p className="font-mono text-[11px] break-all text-muted-foreground">
-              LXMF {nn.address}
-            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="font-mono text-[11px] break-all text-muted-foreground">LXMF {nn.address}</p>
+              <Button type="button" size="sm" variant="ghost" onClick={() => void copyText(nn.address || "", "Address")}>Copy address</Button>
+            </div>
           ) : null}
-          <Button
-            type="button"
-            size="sm"
-            variant={nn?.receiving ? "outline" : "default"}
-            disabled={nnBusy || !nn?.available}
-            onClick={() => void toggleInbox()}
-          >
-            {nnBusy
-              ? "Working…"
-              : nn?.receiving
-                ? "Stop NomadNet inbox"
-                : "Start NomadNet inbox"}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" size="sm" variant={nn?.receiving ? "outline" : "default"} disabled={nnBusy || !nn?.available} onClick={() => void toggleInbox()}>
+              {nnBusy ? "Working..." : nn?.receiving ? "Stop NomadNet inbox" : "Start NomadNet inbox"}
+            </Button>
+            <Button type="button" size="sm" variant="ghost" disabled={!nn?.inbox} onClick={() => void copyText(nn?.inbox || "", "Inbox path")}>Copy inbox path</Button>
+            <Button type="button" size="sm" variant="ghost" onClick={() => void load()}>Refresh</Button>
+          </div>
+          <p className="text-[11px] text-muted-foreground">
+            {nn?.receiving
+              ? "Receiving is on. Give the sender this LXMF address; attachments land here (list auto-refreshes every 5s)."
+              : "Press Start to load the inbox identity and show your LXMF address. Needs rnsd running and the sender on the same network."}
+          </p>
 
           <div className="flex flex-wrap items-end gap-2">
             <label className="flex-1 space-y-1 min-w-[12rem]">
@@ -297,3 +316,4 @@ export function ReticulumPanel() {
     </Card>
   );
 }
+
