@@ -76,6 +76,13 @@ import {
 } from "./host-channel.mjs";
 import { sendRoomNote } from "./room-link.mjs";
 import {
+  browseNode,
+  fetchNodeFile,
+  nomadnetStatus,
+  startNomadnetReceiver,
+  stopNomadnetReceiver,
+} from "./nomadnet.mjs";
+import {
   readLimited,
   saveYardAudio,
   serveYardAudio,
@@ -1122,6 +1129,34 @@ export function createApiHandler(env, { origins, development = false } = {}) {
         const pubkey = authenticate(req, raw, allowed);
         limit(`weixnet:${pubkey}`);
         return json(res, 200, await receiveTicket(body));
+      }
+      if (req.method === "GET" && path === "/api/weixnet/nomadnet") {
+        const pubkey = authenticate(req, "", allowed);
+        limit(`weixnet:${pubkey}`);
+        return json(res, 200, await nomadnetStatus());
+      }
+      if (req.method === "POST" && path === "/api/weixnet/nomadnet/serve") {
+        const { raw } = await readJson(req);
+        const pubkey = authenticate(req, raw, allowed);
+        limit(`weixnet:${pubkey}`);
+        return json(res, 200, await startNomadnetReceiver());
+      }
+      if (req.method === "POST" && path === "/api/weixnet/nomadnet/stop") {
+        const { raw } = await readJson(req);
+        authenticate(req, raw, allowed);
+        return json(res, 200, stopNomadnetReceiver());
+      }
+      if (req.method === "POST" && path === "/api/weixnet/nomadnet/browse") {
+        const { raw, body } = await readJson(req);
+        const pubkey = authenticate(req, raw, allowed);
+        limit(`weixnet:${pubkey}`);
+        return json(res, 200, await browseNode(body));
+      }
+      if (req.method === "POST" && path === "/api/weixnet/nomadnet/fetch") {
+        const { raw, body } = await readJson(req);
+        const pubkey = authenticate(req, raw, allowed);
+        limit(`weixnet:${pubkey}`);
+        return json(res, 200, await fetchNodeFile(body));
       }
       if (req.method === "GET" && path === "/api/portfolio/hubs") {
         return json(

@@ -106,3 +106,88 @@ export async function reticulumSendYardNote(
 ): Promise<unknown> {
   return invoke("reticulum_send_yard_note", { yard, handle, text });
 }
+
+/* ------------------------------------------------------------------ *
+ * NomadNet lane (opt-in). Real NomadNet/LXMF, separate from the native
+ * rnsd route. The identity lives in the BlkSpace app-data folder, never
+ * beside Nostr keys, and nothing here runs until a user starts it.
+ * ------------------------------------------------------------------ */
+
+export interface NomadnetFile {
+  name: string;
+  bytes: number;
+  at: string;
+}
+
+export interface NomadnetStatus {
+  ok: boolean;
+  available: boolean;
+  detail: string;
+  python: boolean;
+  root: string;
+  inbox: string;
+  address: string | null;
+  receiving: boolean;
+  lastExit?: string;
+  files: NomadnetFile[];
+}
+
+export const NOMADNET_POLICY = {
+  optIn: true,
+  identity: "app-data/nomadnet (never beside Nostr keys)",
+  transport: "Reticulum, TCP/AutoInterface only",
+  serves: "LXMF file attachments and NomadNet node file links",
+} as const;
+
+async function nomadnetJson<T>(res: Response, fallback: string): Promise<T> {
+  const body = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+  if (!res.ok || body.ok === false) {
+    throw new Error(body.error || fallback);
+  }
+  return body as T;
+}
+
+export async function getNomadnetStatus(): Promise<NomadnetStatus> {
+  const { hostedGet } = await import("@/lib/hosted-api");
+  return nomadnetJson<NomadnetStatus>(
+    await hostedGet("/api/weixnet/nomadnet"),
+    "Could not read the NomadNet lane.",
+  );
+}
+
+export async function startNomadnetInbox(): Promise<{ ok: boolean; address: string }> {
+  const { hostedPost } = await import("@/lib/hosted-api");
+  return nomadnetJson(
+    await hostedPost("/api/weixnet/nomadnet/serve", {}),
+    "The NomadNet inbox did not open.",
+  );
+}
+
+export async function stopNomadnetInbox(): Promise<{ ok: boolean; stopped: boolean }> {
+  const { hostedPost } = await import("@/lib/hosted-api");
+  return nomadnetJson(
+    await hostedPost("/api/weixnet/nomadnet/stop", {}),
+    "The NomadNet inbox did not close.",
+  );
+}
+
+export async function browseNomadnetNode(
+  node: string,
+): Promise<{ ok: boolean; node: string; files: string[] }> {
+  const { hostedPost } = await import("@/lib/hosted-api");
+  return nomadnetJson(
+    await hostedPost("/api/weixnet/nomadnet/browse", { node }),
+    "That node did not answer.",
+  );
+}
+
+export async function fetchNomadnetFile(
+  node: string,
+  file: string,
+): Promise<{ ok: boolean; name: string; bytes: number; inbox: string }> {
+  const { hostedPost } = await import("@/lib/hosted-api");
+  return nomadnetJson(
+    await hostedPost("/api/weixnet/nomadnet/fetch", { node, file }),
+    "That file did not arrive.",
+  );
+}

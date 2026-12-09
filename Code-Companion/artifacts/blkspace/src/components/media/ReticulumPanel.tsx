@@ -8,14 +8,27 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Radio } from "lucide-react";
+import { Download, Radio } from "lucide-react";
 import {
-  getReticulumStatus,
+  NOMADNET_POLICY,
   RNS_POLICY,
+  browseNomadnetNode,
+  fetchNomadnetFile,
+  getNomadnetStatus,
+  getReticulumStatus,
   sendRoomNote,
   spoolQueueLine,
+  startNomadnetInbox,
+  stopNomadnetInbox,
+  type NomadnetStatus,
   type ReticulumStatus,
 } from "@/lib/reticulum";
+
+function sizeLine(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
 
 /** Optional RNS (Route B). Bundled native rnsd — never a Python sidecar. */
 export function ReticulumPanel() {
@@ -26,12 +39,25 @@ export function ReticulumPanel() {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
 
+  const [nn, setNn] = useState<NomadnetStatus | null>(null);
+  const [nnErr, setNnErr] = useState<string | null>(null);
+  const [node, setNode] = useState("");
+  const [remote, setRemote] = useState<string[]>([]);
+  const [nnNote, setNnNote] = useState("");
+  const [nnBusy, setNnBusy] = useState(false);
+
   const load = useCallback(async () => {
     setErr(null);
+    setNnErr(null);
     try {
       setStatus(await getReticulumStatus());
     } catch (e) {
       setErr(String(e));
+    }
+    try {
+      setNn(await getNomadnetStatus());
+    } catch (e) {
+      setNnErr(String(e));
     }
   }, []);
 
@@ -50,6 +76,54 @@ export function ReticulumPanel() {
       setNote(e instanceof Error ? e.message : "The other machine did not take the note.");
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function toggleInbox() {
+    setNnBusy(true);
+    setNnNote("");
+    try {
+      if (nn?.receiving) {
+        await stopNomadnetInbox();
+        setNnNote("The NomadNet inbox closed.");
+      } else {
+        const opened = await startNomadnetInbox();
+        setNnNote(`Give this address to the other machine: ${opened.address}`);
+      }
+      setNn(await getNomadnetStatus());
+    } catch (e) {
+      setNnNote(e instanceof Error ? e.message : "The NomadNet inbox did not open.");
+    } finally {
+      setNnBusy(false);
+    }
+  }
+
+  async function browse() {
+    setNnBusy(true);
+    setNnNote("");
+    setRemote([]);
+    try {
+      const found = await browseNomadnetNode(node);
+      setRemote(found.files);
+      setNnNote(found.files.length ? `${found.files.length} file link(s) on that node.` : "That node shares no files.");
+    } catch (e) {
+      setNnNote(e instanceof Error ? e.message : "That node did not answer.");
+    } finally {
+      setNnBusy(false);
+    }
+  }
+
+  async function pull(file: string) {
+    setNnBusy(true);
+    setNnNote("");
+    try {
+      const saved = await fetchNomadnetFile(node, file);
+      setNnNote(`${saved.name} arrived (${sizeLine(saved.bytes)}).`);
+      setNn(await getNomadnetStatus());
+    } catch (e) {
+      setNnNote(e instanceof Error ? e.message : "That file did not arrive.");
+    } finally {
+      setNnBusy(false);
     }
   }
 
@@ -129,6 +203,96 @@ export function ReticulumPanel() {
             {String(RNS_POLICY.destHashesNextToNostrKeys)}
           </li>
         </ul>
+
+        <div className="border-t pt-3 space-y-3">
+          <div className="flex items-center gap-2">
+            <Download className="w-4 h-4 text-emerald-500" />
+            <span className="text-sm font-medium">NomadNet · project files</span>
+            <Badge variant={nn?.receiving ? "default" : "outline"}>
+              {nn?.receiving ? "receiving" : nn?.available ? "ready" : "off"}
+            </Badge>
+          </div>
+          <p className="text-[11px] text-muted-foreground">
+            Opt-in: {String(NOMADNET_POLICY.optIn)}. Identity{" "}
+            {NOMADNET_POLICY.identity}. {NOMADNET_POLICY.serves}. Files land in{" "}
+            <span className="font-mono">{nn?.inbox || "…"}</span>.
+          </p>
+          <p className="text-muted-foreground">
+            {nnErr || nn?.detail || "Probing the NomadNet lane…"}
+          </p>
+          {nn?.address ? (
+            <p className="font-mono text-[11px] break-all text-muted-foreground">
+              LXMF {nn.address}
+            </p>
+          ) : null}
+          <Button
+            type="button"
+            size="sm"
+            variant={nn?.receiving ? "outline" : "default"}
+            disabled={nnBusy || !nn?.available}
+            onClick={() => void toggleInbox()}
+          >
+            {nnBusy
+              ? "Working…"
+              : nn?.receiving
+                ? "Stop NomadNet inbox"
+                : "Start NomadNet inbox"}
+          </Button>
+
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="flex-1 space-y-1 min-w-[12rem]">
+              <span className="text-[11px] text-muted-foreground">Node address</span>
+              <input
+                value={node}
+                onChange={(event) => setNode(event.target.value)}
+                placeholder="32-character node hash"
+                className="w-full rounded-md border bg-background px-2 py-1 font-mono text-xs"
+              />
+            </label>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={nnBusy || !nn?.available || !node.trim()}
+              onClick={() => void browse()}
+            >
+              Browse
+            </Button>
+          </div>
+          {remote.length > 0 ? (
+            <ul className="space-y-1">
+              {remote.map((file) => (
+                <li key={file} className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-[11px] break-all">{file}</span>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    disabled={nnBusy}
+                    onClick={() => void pull(file)}
+                  >
+                    Download
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <div>
+            <p className="text-[11px] text-muted-foreground mb-1">
+              Received ({nn?.files.length ?? 0})
+            </p>
+            <ul className="space-y-0.5 text-[11px] text-muted-foreground">
+              {(nn?.files ?? []).slice(0, 8).map((file) => (
+                <li key={file.name} className="flex justify-between gap-2">
+                  <span className="font-mono break-all">{file.name}</span>
+                  <span className="shrink-0">{sizeLine(file.bytes)}</span>
+                </li>
+              ))}
+              {nn && nn.files.length === 0 ? <li>Nothing yet.</li> : null}
+            </ul>
+          </div>
+          {nnNote ? <p className="text-[11px] text-muted-foreground">{nnNote}</p> : null}
+        </div>
       </CardContent>
     </Card>
   );

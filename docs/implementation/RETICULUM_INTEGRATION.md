@@ -39,10 +39,29 @@ Spool records are `{ v, kind, yard, handle, text, at }`. They do **not** include
 
 ## Not in this lane
 
-- LXMF DMs / NomadNet / Sideband identity
+- LXMF DMs / NomadNet / Sideband identity (the native lane; NomadNet is a separate opt-in lane below)
 - Radio default profiles (RNode, KISS, BLE)
 - Auto-creating `~/.lxmf` or writing hashes into `keys/`
 - Requiring rnsd on Yard / 4 GB laptops
+
+## NomadNet lane (opt-in, 2026-12-09)
+
+NomadNet/LXMF is **not** the native lane and does not replace it. It is a second,
+explicitly started lane for pulling project files off another machine:
+
+- `server/nomadnet_bridge.py` — headless bridge. Serves an LXMF identity
+  (`--serve`, saves file attachments) and pulls files from a NomadNet node
+  (`--list`, `--fetch`).
+- `server/nomadnet.mjs` — Node wrapper, inbox listing, and process lifecycle.
+- Routes: `GET /api/weixnet/nomadnet`, `POST …/serve`, `…/stop`, `…/browse`,
+  `…/fetch`.
+- UI: the NomadNet block in `ReticulumPanel.tsx`.
+- Identity and inbox live under `{app_data}/blkspace/nomadnet/`, never in `keys/`.
+- Nothing spawns Python until a user presses **Start NomadNet inbox**.
+- Tier 0 Yard never needs it; `RNS_POLICY` stays `pythonSidecar: false` for the
+  native lane.
+
+Full spec: [`../features/nomadnet-project-files.md`](../features/nomadnet-project-files.md).
 
 ## Next (honest)
 
