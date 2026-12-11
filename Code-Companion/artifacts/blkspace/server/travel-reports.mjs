@@ -92,6 +92,17 @@ export function createTravelReports({ file } = {}) {
       reports = parseReportList(reports);
       return reports;
     },
+    merge(incoming) {
+      const extra = parseReportList(incoming);
+      for (const row of extra) {
+        if (reports.some((have) => have.id === row.id)) continue;
+        reports.push(row);
+      }
+      reports = prune(reports);
+      if (reports.length > MAX) reports = reports.slice(-MAX);
+      save();
+      return reports;
+    },
     add(input) {
       const type = String(input?.type || "");
       if (!isReportType(type)) return null;

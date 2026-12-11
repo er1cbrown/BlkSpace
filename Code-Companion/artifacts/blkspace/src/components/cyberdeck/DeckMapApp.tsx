@@ -78,6 +78,9 @@ export function DeckMapApp() {
     loadReports(localStorage),
   );
   const [dropType, setDropType] = useState<ReportType | null>(null);
+  const [mapLanes, setMapLanes] = useState({ local: true, sendme: false, rns: false });
+  const [mapTicket, setMapTicket] = useState("");
+  const [mapDest, setMapDest] = useState("");
   const [hints, setHints] = useState<AddressHint[]>([]);
   const [hintOpen, setHintOpen] = useState(false);
   const skipSuggest = useRef(false);
@@ -172,6 +175,19 @@ export function DeckMapApp() {
         const body = (await res.json()) as { reports?: TravelReport[] };
         if (stop || !res.ok || !Array.isArray(body.reports)) return;
         setReports((current) => mergeReports(current, body.reports || []));
+        const paths = await fetch("/api/maps/paths");
+        if (paths.ok) {
+          const lanes = (await paths.json()) as {
+            lanes?: { local?: boolean; sendme?: boolean; rns?: boolean };
+          };
+          if (lanes.lanes) {
+            setMapLanes({
+              local: true,
+              sendme: Boolean(lanes.lanes.sendme),
+              rns: Boolean(lanes.lanes.rns),
+            });
+          }
+        }
       } catch {
         /* house API optional */
       }
@@ -546,6 +562,73 @@ export function DeckMapApp() {
               <p className="font-medium" role="status">
                 {status}
               </p>
+              <p className="text-xs text-muted-foreground">
+                Map stays on this house.
+                {mapLanes.sendme ? " Sendme can carry it." : " Sendme is not on this machine."}
+                {mapLanes.rns ? " Reticulum can carry it." : " Reticulum is not ready."}
+              </p>
+              <div className="flex flex-wrap gap-1">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  disabled={!mapLanes.sendme}
+                  onClick={() => {
+                    void fetch("/api/maps/paths", {
+                      method: "POST",
+                      headers: { "content-type": "application/json" },
+                      body: JSON.stringify({ lane: "sendme" }),
+                    })
+                      .then(async (res) => {
+                        const body = (await res.json()) as { ticket?: string; error?: string };
+                        if (!res.ok || !body.ticket) {
+                          setStatus(body.error || "Sendme did not take the map.");
+                          return;
+                        }
+                        setMapTicket(body.ticket);
+                        setStatus("Sendme ticket is ready. Paste it on the other PC.");
+                      })
+                      .catch(() => setStatus("Sendme did not take the map."));
+                  }}
+                >
+                  Send map
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  disabled={!mapLanes.rns || mapDest.trim().length !== 32}
+                  onClick={() => {
+                    void fetch("/api/maps/paths", {
+                      method: "POST",
+                      headers: { "content-type": "application/json" },
+                      body: JSON.stringify({ lane: "rns", dest: mapDest.trim() }),
+                    })
+                      .then(async (res) => {
+                        const body = (await res.json()) as { ok?: boolean; error?: string };
+                        setStatus(
+                          res.ok && body.ok
+                            ? "Reticulum took the map."
+                            : body.error || "Reticulum did not take the map.",
+                        );
+                      })
+                      .catch(() => setStatus("Reticulum did not take the map."));
+                  }}
+                >
+                  Send on Reticulum
+                </Button>
+              </div>
+              {mapLanes.rns ? (
+                <Input
+                  value={mapDest}
+                  placeholder="Other PC destination hash"
+                  onChange={(event) => setMapDest(event.target.value)}
+                  aria-label="Reticulum destination"
+                />
+              ) : null}
+              {mapTicket ? (
+                <p className="break-all text-xs">sendme receive {mapTicket}</p>
+              ) : null}
               <p>
                 <span className="text-muted-foreground">Start</span>{" "}
                 {startLabel}

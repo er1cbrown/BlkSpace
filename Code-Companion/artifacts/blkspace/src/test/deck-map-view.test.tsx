@@ -75,10 +75,12 @@ describe("maps app", () => {
     expect(screen.getByText("No GPS yet")).toBeTruthy();
     expect(screen.getByText("No route yet.")).toBeTruthy();
     expect(
-      fetchMock.mock.calls.every((call) =>
-        String(call[0]).includes("/api/maps/reports"),
-      ),
+      fetchMock.mock.calls.every((call) => {
+        const href = String(call[0]);
+        return href.includes("/api/maps/reports") || href.includes("/api/maps/paths");
+      }),
     ).toBe(true);
+    expect(screen.getByText(/Map stays on this house/)).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Get route" }));
 

@@ -33,6 +33,7 @@ import { createYardCash, defaultYardCashFile } from "./yard-cash.mjs";
 import { createRtmpIngest } from "./rtmp-ingest.mjs";
 import { createConsoleLobby } from "./console-lobby.mjs";
 import { createTravelReports } from "./travel-reports.mjs";
+import { createMapPaths, readMapDir } from "./map-paths.mjs";
 import { createHomeGroupStore } from "./homegroup.mjs";
 import { handleYardDav } from "./yard-dav.mjs";
 import { proxyOsrm, proxySearch } from "./maps-proxy.mjs";
@@ -333,6 +334,9 @@ export function createApiHandler(env, { origins, development = false } = {}) {
       env.TRAVEL_REPORTS_FILE ||
       nodePath.join(shareRoot(env), "travel-reports.json"),
   });
+  const mapPaths = createMapPaths({
+    dir: env.YARD_MAP_DIR || nodePath.join(shareRoot(env), "yard-map"),
+  });
   const mapLimit = createWriteLimiter(20);
   const homeGroup = createHomeGroupStore({
     file:
@@ -442,7 +446,21 @@ export function createApiHandler(env, { origins, development = false } = {}) {
       }
 
       if (req.method === "GET" && path === "/api/maps/reports") {
+        const incoming = await readMapDir(
+          env.YARD_MAP_INBOX || mapPaths.dir,
+        );
+        if (incoming.length) travel.merge(incoming);
         return json(res, 200, { ok: true, reports: travel.list() });
+      }
+      if (req.method === "GET" && path === "/api/maps/paths") {
+        return json(res, 200, mapPaths.status());
+      }
+      if (req.method === "POST" && path === "/api/maps/paths") {
+        const { body } = await readJson(req);
+        const ip = String(req.socket?.remoteAddress || "lan");
+        mapLimit(`maps-path:${ip}`);
+        const shared = await mapPaths.publish(travel.list(), body);
+        return json(res, 200, shared);
       }
       if (req.method === "POST" && path === "/api/maps/reports") {
         const { body } = await readJson(req);
