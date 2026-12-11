@@ -707,6 +707,16 @@ export default function SettingsPage() {
                   />
                   Show Faculty shortcut
                 </label>
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={uiPrefs.showMacSendDrop}
+                    onChange={(e) =>
+                      patchUi({ showMacSendDrop: e.target.checked })
+                    }
+                  />
+                  Mac Sendme drop on Create
+                </label>
               </div>
 
               <div className="space-y-2">

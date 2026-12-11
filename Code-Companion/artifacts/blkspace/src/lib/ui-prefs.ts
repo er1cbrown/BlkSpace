@@ -60,6 +60,11 @@ export interface UiPrefs {
   /** Show Focus / Faculty shortcuts in shell */
   showFocusNav: boolean;
   showFacultyNav: boolean;
+  /**
+   * Mac Create page Sendme drop. Off leaves room for another send screen
+   * (for example the Windows build) without removing this one.
+   */
+  showMacSendDrop: boolean;
   /** Default start route after login */
   startPath:
     "/feed" | "/hub" | "/focus" | "/communities" | "/connect" | "/wallet";
@@ -88,6 +93,7 @@ export const DEFAULT_UI_PREFS: UiPrefs = {
   calmCampusSkins: false,
   showFocusNav: true,
   showFacultyNav: false,
+  showMacSendDrop: true,
   startPath: "/feed",
   pinnedModules: {
     events: true,
@@ -211,6 +217,7 @@ export function normalizeUiPrefs(
     calmCampusSkins: !!p.calmCampusSkins,
     showFocusNav: p.showFocusNav !== false,
     showFacultyNav: !!p.showFacultyNav,
+    showMacSendDrop: p.showMacSendDrop !== false,
     startPath,
     pinnedModules: {
       events: p.pinnedModules?.events !== false,

@@ -5,13 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Link } from "wouter";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  Clapperboard,
-  Image,
-  MessageCircle,
-  Film,
-  ChevronDown,
-} from "lucide-react";
+import { Clapperboard, Image, MessageCircle, Film, ChevronDown } from "lucide-react";
 import { useAppCreatePost } from "@/hooks/use-app-data";
 import { getCurrentHandle } from "@/lib/auth";
 import {
@@ -36,6 +30,7 @@ export default function CreatePage() {
   const [mode, setMode] = useState<"post" | "reel" | "story">("post");
   const [showDrop, setShowDrop] = useState(false);
   const [storyPending, setStoryPending] = useState(false);
+  const showMacSendDrop = loadUiPrefs().showMacSendDrop;
   const createPost = useAppCreatePost();
 
   const submit = () => {
@@ -218,7 +213,15 @@ export default function CreatePage() {
         </button>
         {showDrop && (
           <div className="mt-3">
-            <SendmeSharePanel compact />
+            {showMacSendDrop ? (
+              <SendmeSharePanel compact />
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                The Mac Sendme panel is turned off. Turn it back on in
+                Settings if you want this screen. Another send screen can stay
+                in use at the same time.
+              </p>
+            )}
           </div>
         )}
       </div>

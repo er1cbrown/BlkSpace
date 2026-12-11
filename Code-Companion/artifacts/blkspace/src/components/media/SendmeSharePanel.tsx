@@ -345,7 +345,7 @@ export function SendmeSharePanel({ compact = false }: { compact?: boolean }) {
           <label className="inline-flex">
             <input
               type="file"
-              accept="audio/*,.mp3,.m4a,.aac,.wav,.flac,.ogg,.opus,.aiff,.aif,.zip"
+              accept="audio/*,image/*,video/*,.pdf,.zip,.doc,.docx,.txt,.md,.mp3,.m4a,.aac,.wav,.flac,.ogg,.opus,.aiff,.aif"
               className="sr-only"
               disabled={busy === "share"}
               onChange={(event) => {
@@ -360,7 +360,7 @@ export function SendmeSharePanel({ compact = false }: { compact?: boolean }) {
               ) : (
                 <FileUp className="mr-1 h-4 w-4" />
               )}
-              Choose music or a file
+              Choose a file
             </span>
           </label>
           <p className="text-xs text-muted-foreground">
@@ -455,7 +455,7 @@ export function SendmeSharePanel({ compact = false }: { compact?: boolean }) {
             ) : (
               <ArrowDownToLine className="h-4 w-4 mr-1" />
             )}
-            Materialize
+            Receive
           </Button>
         </div>
 
