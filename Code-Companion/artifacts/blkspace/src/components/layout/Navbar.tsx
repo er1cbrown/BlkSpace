@@ -16,6 +16,7 @@ export function Navbar() {
 
   const primary = [
     { href: "/feed", label: "Feed" },
+    { href: "/bemu", label: "BEMU" },
     { href: "/audio", label: "Records" },
     { href: "/logosdecks", label: "Decks" },
   ];

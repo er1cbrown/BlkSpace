@@ -34,6 +34,7 @@ import {
   TerminalSquare,
   Eye,
   GraduationCap,
+  Store,
 } from "lucide-react";
 import { getCurrentHandle } from "@/lib/auth";
 import { useAppGetUser, useTauriGetNotifications } from "@/hooks/use-app-data";
@@ -60,17 +61,17 @@ interface AppShellProps {
 /** Everyday destinations. Everything else sits under More. */
 const PRIMARY_NAV = [
   { href: "/feed", label: "Home", icon: Home },
+  { href: "/bemu", label: "BEMU", icon: Store },
   { href: "/communities", label: "Yards", icon: Users },
   { href: "/logosdecks", label: "Decks", icon: Disc3 },
   { href: "/audio", label: "Records", icon: Headphones },
-  { href: "/create", label: "Create", icon: Clapperboard },
   { href: "/messages", label: "Messages", icon: MessageCircle },
 ] as const;
 
 const MOBILE_NAV = [
   { href: "/feed", label: "Home", icon: Home },
+  { href: "/bemu", label: "Shop", icon: Store },
   { href: "/communities", label: "Yards", icon: Users },
-  { href: "/logosdecks", label: "Decks", icon: Disc3 },
   { href: "/create", label: "Create", icon: Plus, accent: true },
   { href: "/profile", label: "You", icon: User, profile: true },
 ] as const;
@@ -151,12 +152,13 @@ export function AppShell({
   }, [user?.town, uiPrefs]);
 
   const primaryNav = isGuest
-    ? PRIMARY_NAV.filter((item) => item.href !== "/create")
+    ? PRIMARY_NAV.filter((item) => item.href !== "/messages")
     : [...PRIMARY_NAV];
 
   const moreItems = [
     { href: "/connect", label: "Connect", icon: Handshake, show: true },
     { href: "/weixsound", label: "WeixSound", icon: Disc3, show: true },
+    { href: "/bemu", label: "BEMU Shop", icon: Store, show: true },
     { href: "/hub", label: "Hub", icon: Layers, show: true },
     { href: "/hub/room", label: "Room", icon: Users, show: true },
     { href: "/blkshi", label: "BLKSHI", icon: Share2, show: true },
