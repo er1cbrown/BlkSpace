@@ -49,6 +49,7 @@ import {
   Network,
 } from "lucide-react";
 import { LinkDeskCard } from "@/components/media/LinkDeskCard";
+import { LinkSpace } from "@/components/media/LinkSpace";
 import { SendmeSharePanel } from "@/components/media/SendmeSharePanel";
 import { ReticulumPanel } from "@/components/media/ReticulumPanel";
 import { SecureConnectivityRoutesPanel } from "@/components/media/SecureConnectivityRoutesPanel";
@@ -232,6 +233,7 @@ export default function DeviceMeshTestPage() {
       </div>
 
       <main className="flex-1 container py-8 px-4 space-y-6">
+        <LinkSpace />
         <LinkDeskCard />
         {!sessionToken && (
           <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-6 text-yellow-800">

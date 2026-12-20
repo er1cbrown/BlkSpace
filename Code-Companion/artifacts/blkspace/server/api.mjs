@@ -11,6 +11,7 @@ import { createYards } from "./yards.mjs";
 import { createYardDesk } from "./yard-desk.mjs";
 import { createYardLive } from "./yard-live.mjs";
 import { createYardHotel, defaultYardHotelFile } from "./yard-hotel.mjs";
+import { createLinkSpace, defaultLinkSpaceFile } from "./link-space.mjs";
 import { createYardRemote, withYardDoc } from "./yard-remote.mjs";
 import { createYardFeed, defaultYardFeedFile } from "./yard-feed.mjs";
 import { createYardConnect, defaultYardConnectFile } from "./yard-connect.mjs";
@@ -264,6 +265,9 @@ export function createApiHandler(env, { origins, development = false } = {}) {
   const live = createYardLive();
   const hotel = createYardHotel({
     file: env.YARD_HOTEL_FILE || defaultYardHotelFile(),
+  });
+  const linkSpace = createLinkSpace({
+    file: env.LINK_SPACE_FILE || defaultLinkSpaceFile(),
   });
   const yardFeed = createYardFeed({
     file: env.YARD_FEED_FILE || defaultYardFeedFile(),
@@ -1182,6 +1186,26 @@ export function createApiHandler(env, { origins, development = false } = {}) {
         const pubkey = authenticate(req, raw, allowed);
         limit(`weixnet:${pubkey}`);
         return json(res, 200, await fetchNodeFile(body));
+      }
+      if (req.method === "GET" && path === "/api/weixnet/space") {
+        const owner = url.searchParams.get("owner") || "";
+        return json(
+          res,
+          200,
+          await pageDoc("link-space", createLinkSpace, linkSpace, (store) =>
+            owner ? store.snapshot(owner) : store.list(),
+          ),
+        );
+      }
+      if (req.method === "POST" && path === "/api/weixnet/space") {
+        const parsed = await readJson(req, 8 * 1024);
+        return json(
+          res,
+          200,
+          await pageDoc("link-space", createLinkSpace, linkSpace, (store) =>
+            store.step(parsed.body),
+          ),
+        );
       }
       if (req.method === "GET" && path === "/api/weixnet/link") {
         const pubkey = authenticate(req, "", allowed);
