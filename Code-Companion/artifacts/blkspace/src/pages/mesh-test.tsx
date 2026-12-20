@@ -48,6 +48,7 @@ import {
   AlertCircle,
   Network,
 } from "lucide-react";
+import { LinkDeskCard } from "@/components/media/LinkDeskCard";
 import { SendmeSharePanel } from "@/components/media/SendmeSharePanel";
 import { ReticulumPanel } from "@/components/media/ReticulumPanel";
 import { SecureConnectivityRoutesPanel } from "@/components/media/SecureConnectivityRoutesPanel";
@@ -230,7 +231,8 @@ export default function DeviceMeshTestPage() {
         </div>
       </div>
 
-      <main className="flex-1 container py-8 px-4">
+      <main className="flex-1 container py-8 px-4 space-y-6">
+        <LinkDeskCard />
         {!sessionToken && (
           <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-6 text-yellow-800">
             <AlertCircle className="w-4 h-4 inline mr-2" />

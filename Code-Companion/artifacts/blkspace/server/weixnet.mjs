@@ -4,7 +4,8 @@
  * A reachable RPC is not a mint.
  */
 import { spawn } from "node:child_process";
-import { access, mkdir, readdir, stat, writeFile } from "node:fs/promises";
+import { access, mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import { cssForLazyVimOpen } from "../src/lib/myyard-lazyvim-lesson.ts";
@@ -283,25 +284,91 @@ export function resetWeixnetStatusCache() {
 }
 
 async function readLocalReticulum() {
-  const bin =
-    process.env.RNS_STATUS_BIN ||
-    homePath(".local/opt/reticulum/bin/rnstatus");
   const config =
     process.env.RNS_CONFIG ||
+    process.env.BLKSPACE_RNS_CONFIG ||
     homePath(".local/share/reticulum/yard-a");
-  if (!(await fileExists(bin)) || !(await fileExists(path.join(config, "config")))) {
+  if (!(await fileExists(path.join(config, "config")))) {
     return { up: false, clients: 0, listen: "" };
   }
-  const output = await collectCommand(bin, ["--config", config], {
-    timeoutMs: 4000,
-    cwd: config,
-  });
-  return parseRnsStatus(output);
+  const candidates = [
+    process.env.RNS_STATUS_BIN,
+    homePath(".local/opt/reticulum/bin/rnstatus"),
+  ].filter(Boolean);
+  for (const name of ["rnstatus", "rnstatus.exe"]) {
+    const hit = await commandOnPath(name);
+    if (hit) candidates.push(name);
+  }
+  for (const bin of candidates) {
+    try {
+      const output = await collectCommand(bin, ["--config", config], {
+        timeoutMs: 4000,
+        cwd: config,
+        env: { PYTHONIOENCODING: "utf-8", PYTHONUTF8: "1" },
+      });
+      const parsed = parseRnsStatus(output);
+      if (parsed.up || /Status\s*:/.test(output)) return parsed;
+    } catch {
+      // try next candidate
+    }
+  }
+  // Last resort: python module (pip installs where rnstatus may not be on PATH).
+  for (const py of [process.env.BLKSPACE_PYTHON, "python", "python3"]) {
+    if (!py) continue;
+    try {
+      const output = await collectCommand(py, ["-m", "RNS.Utilities.rnstatus", "--config", config], {
+        timeoutMs: 4000,
+        cwd: config,
+        env: { PYTHONIOENCODING: "utf-8", PYTHONUTF8: "1" },
+      });
+      const parsed = parseRnsStatus(output);
+      if (parsed.up || /Status\s*:/.test(output)) return parsed;
+    } catch {
+      // try next
+    }
+  }
+  // Windows/pip installs: rnstatus can crash on unicode arrows (cp1252) and
+  // the binary may not be on PATH. A live rnsd shared instance still proves
+  // the local node is up.
+  const port = await sharedInstancePort(config);
+  if (port) return { up: true, clients: 0, listen: `127.0.0.1:${port}` };
+  return { up: false, clients: 0, listen: "" };
+}
+
+async function sharedInstancePort(configDir) {
+  try {
+    const raw = await readFile(path.join(configDir, "config"), "utf8");
+    const shared = /^\s*share_instance\s*=\s*yes\s*$/mi.test(raw);
+    const m = raw.match(/^\s*shared_instance_port\s*=\s*(\d+)\s*$/mi);
+    const port = Number(m?.[1] || 37428);
+    if (!shared || !port) return 0;
+    // Probe the TCP shared-instance port.
+    return await new Promise((resolve) => {
+      const net = requireNodeNet();
+      const sock = net.createConnection({ host: "127.0.0.1", port }, () => {
+        sock.destroy();
+        resolve(port);
+      });
+      sock.setTimeout(800);
+      sock.on("timeout", () => { sock.destroy(); resolve(0); });
+      sock.on("error", () => resolve(0));
+    });
+  } catch {
+    return 0;
+  }
+}
+
+function requireNodeNet() {
+  return createRequire(import.meta.url)("node:net");
 }
 
 function collectCommand(bin, args, opts) {
   return new Promise((resolve, reject) => {
-    const child = spawn(bin, args, { cwd: opts.cwd, stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn(bin, args, {
+      cwd: opts.cwd,
+      stdio: ["ignore", "pipe", "pipe"],
+      env: { ...process.env, ...(opts.env || {}) },
+    });
     let out = "";
     const timer = setTimeout(() => {
       child.kill();

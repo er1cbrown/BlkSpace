@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import { AppShell } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { LinkDeskCard } from "@/components/media/LinkDeskCard";
 import { SendmeLaneCard } from "@/components/weixnet/SendmeLaneCard";
 import { listMixtapes } from "@/lib/audio-mixtapes";
 import { Bi9BookCard } from "@/components/economy/Bi9BookCard";
@@ -259,6 +260,7 @@ export default function BlkshiPage() {
             </Button>
           </CardContent>
         </Card>
+        <LinkDeskCard />
         <SendmeLaneCard fileLane={status?.lane?.file} />
       </div>
     </AppShell>

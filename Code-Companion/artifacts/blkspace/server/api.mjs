@@ -84,6 +84,13 @@ import {
   stopNomadnetReceiver,
 } from "./nomadnet.mjs";
 import {
+  linkStatus,
+  startRnsNode,
+  startSendmeWatch,
+  stopRnsNode,
+  stopSendmeWatch,
+} from "./link-desk.mjs";
+import {
   readLimited,
   saveYardAudio,
   serveYardAudio,
@@ -1175,6 +1182,33 @@ export function createApiHandler(env, { origins, development = false } = {}) {
         const pubkey = authenticate(req, raw, allowed);
         limit(`weixnet:${pubkey}`);
         return json(res, 200, await fetchNodeFile(body));
+      }
+      if (req.method === "GET" && path === "/api/weixnet/link") {
+        const pubkey = authenticate(req, "", allowed);
+        limit(`weixnet:${pubkey}`);
+        return json(res, 200, await linkStatus());
+      }
+      if (req.method === "POST" && path === "/api/weixnet/link/rns") {
+        const { raw } = await readJson(req);
+        const pubkey = authenticate(req, raw, allowed);
+        limit(`weixnet:${pubkey}`);
+        return json(res, 200, await startRnsNode());
+      }
+      if (req.method === "POST" && path === "/api/weixnet/link/rns/stop") {
+        const { raw } = await readJson(req);
+        authenticate(req, raw, allowed);
+        return json(res, 200, stopRnsNode());
+      }
+      if (req.method === "POST" && path === "/api/weixnet/link/sendme") {
+        const { raw } = await readJson(req);
+        const pubkey = authenticate(req, raw, allowed);
+        limit(`weixnet:${pubkey}`);
+        return json(res, 200, await startSendmeWatch());
+      }
+      if (req.method === "POST" && path === "/api/weixnet/link/sendme/stop") {
+        const { raw } = await readJson(req);
+        authenticate(req, raw, allowed);
+        return json(res, 200, stopSendmeWatch());
       }
       if (req.method === "GET" && path === "/api/portfolio/hubs") {
         return json(
