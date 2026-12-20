@@ -83,7 +83,7 @@ export async function fetchReceiverFix(
   } catch {
     return {
       ok: false,
-      error: "Receiver did not answer. Run the gpsd bridge on the Pi, then follow again.",
+      error: "Receiver did not answer. Start the fix bridge, then follow again.",
     };
   }
 }

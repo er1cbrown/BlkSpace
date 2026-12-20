@@ -3,21 +3,26 @@
  *
  * gpsd speaks its own protocol on TCP 2947. The browser cannot read that.
  * This bridge watches gpsd and answers GET /fix on port 2948.
+ * On Windows, with no gpsd, it serves the computer's location in that same shape.
  *
  *   bun scripts/gpsd-http.mjs
  *
  * It listens on the local network so a phone on the car Wi-Fi can poll it.
  * The body is only the latest fix: mode, lat, lon, time.
  */
+import { spawn } from "node:child_process";
 import http from "node:http";
 import net from "node:net";
+import { fileURLToPath } from "node:url";
+import { parseWindowsLine } from "./house-fix.mjs";
 
 const gpsdHost = process.env.GPSD_HOST || "127.0.0.1";
 const gpsdPort = Number(process.env.GPSD_PORT || 2947);
 const httpHost = process.env.GPSD_HTTP_HOST || "0.0.0.0";
 const httpPort = Number(process.env.GPSD_HTTP_PORT || 2948);
 
-let latest = { mode: 0, lat: null, lon: null, time: null };
+let latest = { class: "TPV", mode: 0, lat: null, lon: null, time: null };
+let gpsdLive = false;
 
 function remember(line) {
   let msg;
@@ -28,11 +33,43 @@ function remember(line) {
   }
   if (!msg || msg.class !== "TPV") return;
   latest = {
+    class: "TPV",
     mode: Number(msg.mode) || 0,
     lat: Number.isFinite(Number(msg.lat)) ? Number(msg.lat) : null,
     lon: Number.isFinite(Number(msg.lon)) ? Number(msg.lon) : null,
     time: typeof msg.time === "string" ? msg.time : null,
   };
+}
+
+function watchWindows() {
+  if (process.platform !== "win32") return;
+  const script = fileURLToPath(new URL("./win-location.ps1", import.meta.url));
+  const child = spawn(
+    "powershell.exe",
+    ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script],
+    { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] },
+  );
+  let buffer = "";
+  let restarted = false;
+  const again = () => {
+    if (restarted) return;
+    restarted = true;
+    setTimeout(watchWindows, 2000);
+  };
+  child.stdout.on("data", (chunk) => {
+    buffer += chunk.toString("utf8");
+    let splitAt = buffer.indexOf("\n");
+    while (splitAt >= 0) {
+      const line = buffer.slice(0, splitAt);
+      buffer = buffer.slice(splitAt + 1);
+      splitAt = buffer.indexOf("\n");
+      if (gpsdLive) continue;
+      const fix = parseWindowsLine(line);
+      if (fix) latest = fix;
+    }
+  });
+  child.on("error", again);
+  child.on("exit", again);
 }
 
 function watchGpsd() {
@@ -42,10 +79,12 @@ function watchGpsd() {
   const again = () => {
     if (stopped) return;
     stopped = true;
+    gpsdLive = false;
     socket.destroy();
     setTimeout(watchGpsd, 2000);
   };
   socket.on("connect", () => {
+    gpsdLive = true;
     socket.write('?WATCH={"enable":true,"json":true}\n');
   });
   socket.on("data", (chunk) => {
@@ -87,4 +126,5 @@ server.on("error", (error) => {
 server.listen(httpPort, httpHost, () => {
   console.log(`gpsd bridge http://${httpHost}:${httpPort}/fix`);
   watchGpsd();
+  watchWindows();
 });

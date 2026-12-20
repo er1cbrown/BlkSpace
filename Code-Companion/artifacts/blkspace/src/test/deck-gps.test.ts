@@ -29,7 +29,7 @@ describe("receiver fix", () => {
     ).toEqual({
       ok: false,
       error:
-        "Receiver did not answer. Run the gpsd bridge on the Pi, then follow again.",
+        "Receiver did not answer. Start the fix bridge, then follow again.",
     });
     expect(
       await fetchReceiverFix("notaurl", fetchImpl),
